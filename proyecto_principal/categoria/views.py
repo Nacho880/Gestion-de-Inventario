@@ -7,14 +7,58 @@ import json
 from django.db import models
 from django.db.models import Q
 from django.views.decorators.http import require_GET
+from django.core.paginator import Paginator
 
 
 def categorias(request):
+    nombre_usuario = request.session.get('usuario_nombre', 'Invitado')
+    
+    # Obtener parámetros de búsqueda y ordenamiento
+    search_query = request.GET.get('search', '').strip()
+    sort_field = request.GET.get('sort', 'nombre')
+    order = request.GET.get('order', 'asc')
+    per_page = int(request.GET.get('per_page', 10))
+    
+    # Obtener todas las categorías
     categorias = Categoria.objects.all()
-    nombre_usuario = request.session.get('usuario_nombre', 'Invitado')  # Obtiene el nombre del usuario de la sesión
+    
+    # Aplicar búsqueda
+    if search_query:
+        categorias = categorias.filter(
+            Q(nombre__icontains=search_query) |
+            Q(descripcion__icontains=search_query)
+        )
+    
+    # Aplicar ordenamiento
+    if sort_field in ['nombre', 'descripcion']:
+        if order == 'desc':
+            sort_field = f'-{sort_field}'
+        categorias = categorias.order_by(sort_field)
+    else:
+        categorias = categorias.order_by('nombre')
+    
+    # Paginación
+    paginator = Paginator(categorias, per_page)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+    
+    # Si es una petición AJAX, devolver solo el contenido de la tabla
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return render(request, 'categoria/partials/table_content.html', {
+            'categorias': page_obj,
+            'page_obj': page_obj,
+            'search_query': search_query,
+            'sort_field': sort_field.replace('-', ''),
+            'order': order,
+        })
+    
     return render(request, 'categoria/categorias.html', {
-        'categorias': categorias,
-        'nombre_usuario': nombre_usuario
+        'categorias': page_obj,
+        'page_obj': page_obj,
+        'nombre_usuario': nombre_usuario,
+        'search_query': search_query,
+        'sort_field': sort_field.replace('-', ''),
+        'order': order,
     })
 
 
@@ -22,11 +66,11 @@ def agregar_categoria(request):
     if request.method == 'POST':
         form = CategoriaForm(request.POST)
         if form.is_valid():
-            form.save()
+            categoria = form.save()
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({
                     'success': True,
-                    'message': 'Categoría agregada correctamente.'
+                    'message': f'Categoría <strong>{categoria.nombre}</strong> agregada.'
                 })
             else:
                 messages.success(request, "Categoría agregada correctamente.")
@@ -61,7 +105,7 @@ def editar_categoria(request, id):
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({
                     'success': True,
-                    'message': 'Categoría editada correctamente.'
+                    'message': f'Categoría <strong>{categoria.nombre}</strong> editada.'
                 })
             else:
                 messages.success(request, "Categoría editada correctamente.")
@@ -97,7 +141,7 @@ def eliminar_categoria(request, id):
                 categoria.soft_delete()
                 return JsonResponse({
                     'success': True,
-                    'message': f'Categoría "{categoria.nombre}" eliminada exitosamente.'
+                    'message': f'La categoría <strong>{categoria.nombre}</strong> fue eliminada.'
                 })
             except Exception as e:
                 return JsonResponse({
@@ -120,7 +164,7 @@ def restaurar_categoria(request, id):
             categoria.restore()
             return JsonResponse({
                 'success': True,
-                'message': f'Categoría "{categoria.nombre}" restaurada exitosamente.'
+                'message': 'Categoría restaurada correctamente.'
             })
         except Categoria.DoesNotExist:
             return JsonResponse({
@@ -140,26 +184,86 @@ def restaurar_categoria(request, id):
 
 
 def categoria_producto(request, categoria_id):
+    from django.db.models import Q
+    from django.core.paginator import Paginator
+    
     categoria = get_object_or_404(Categoria, pk=categoria_id)
-    productos = Producto.objects.filter(id_categoria=categoria)
-    productos_no_en_categoria = Producto.objects.filter(id_categoria__isnull=True)
+    # Productos que no están en esta categoría (ni por id_categoria ni por categorias)
+    productos_no_en_categoria = Producto.objects.exclude(
+        Q(id_categoria=categoria) | Q(categorias=categoria)
+    )
     nombre_usuario = request.session.get('usuario_nombre', 'Invitado')
+    
+    # Obtener parámetros de búsqueda y ordenamiento
+    search_query = request.GET.get('search', '').strip()
+    sort_field = request.GET.get('sort', 'nombre')
+    order = request.GET.get('order', 'asc')
+    per_page = int(request.GET.get('per_page', 10))
+    
+    # Obtener productos de la categoría (tanto por id_categoria como por categorias many-to-many)
+    productos = Producto.objects.filter(
+        Q(id_categoria=categoria) | Q(categorias=categoria)
+    ).distinct()
+    
+    # Aplicar búsqueda
+    if search_query:
+        # Buscar códigos relacionados y obtener los IDs de productos
+        from home.models import Codigo
+        codigos_productos_ids = list(Codigo.objects.filter(
+            codigo__icontains=search_query
+        ).values_list('id_producto_id', flat=True))
+        
+        # Construir la consulta de búsqueda
+        search_filters = Q(nombre__icontains=search_query) | Q(marca__icontains=search_query)
+        
+        # Si hay códigos encontrados, agregar filtro por IDs de productos
+        if codigos_productos_ids:
+            search_filters |= Q(id_producto__in=codigos_productos_ids)
+        
+        productos = productos.filter(search_filters).distinct()
+    
+    # Aplicar ordenamiento
+    sort_fields_map = {
+        'nombre': 'nombre',
+        'marca': 'marca',
+        'stock': 'stock_actual',
+        'precio': 'precio_unitario',
+    }
+    
+    if sort_field in sort_fields_map:
+        sort_key = sort_fields_map[sort_field]
+        if order == 'desc':
+            sort_key = f'-{sort_key}'
+        productos = productos.order_by(sort_key)
+    else:
+        productos = productos.order_by('nombre')
+    
+    # Paginación
+    paginator = Paginator(productos, per_page)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
 
     # Verificar si es una petición AJAX
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         # Devolver solo el contenido de la tabla para actualización dinámica
-        return render(request, 'categoria/categoria_producto.html', {
+        return render(request, 'categoria/partials/categoria_producto_table.html', {
             'categoria': categoria,
-            'productos': productos,
-            'productos_no_en_categoria': productos_no_en_categoria,
-            'nombre_usuario': nombre_usuario,
+            'productos': page_obj,
+            'page_obj': page_obj,
+            'search_query': search_query,
+            'sort_field': sort_field,
+            'order': order,
         })
 
     return render(request, 'categoria/categoria_producto.html', {
         'categoria': categoria,
-        'productos': productos,
+        'productos': page_obj,
+        'page_obj': page_obj,
         'productos_no_en_categoria': productos_no_en_categoria,
         'nombre_usuario': nombre_usuario,
+        'search_query': search_query,
+        'sort_field': sort_field,
+        'order': order,
     })
 
 
@@ -169,7 +273,14 @@ def agregar_producto_categoria(request, categoria_id):
         producto_id = request.POST.get('producto_id')
         if producto_id:
             producto = get_object_or_404(Producto, pk=producto_id)
-            producto.id_categoria = categoria
+            # Migrar id_categoria existente a categorias si existe y no está ya en categorias
+            if producto.id_categoria and producto.id_categoria not in producto.categorias.all():
+                producto.categorias.add(producto.id_categoria)
+            # Agregar a la relación many-to-many (no sobrescribe otras categorías)
+            producto.categorias.add(categoria)
+            # Mantener compatibilidad: si no tiene categoría principal, asignarla
+            if not producto.id_categoria:
+                producto.id_categoria = categoria
             producto.save()
             
             # Verificar si es una petición AJAX
@@ -187,7 +298,7 @@ def agregar_producto_categoria(request, categoria_id):
                 print(f"DEBUG: Enviando datos del producto: {producto_data}")
                 return JsonResponse({
                     'success': True,
-                    'message': f'Producto {producto.nombre} agregado a la categoría {categoria.nombre} exitosamente.',
+                    'message': f'Producto <strong>{producto.nombre}</strong> agregado a la categoría <strong>{categoria.nombre}</strong>.',
                     'producto': producto_data
                 })
             else:
@@ -244,8 +355,13 @@ def obtener_productos_disponibles_ajax(request, categoria_id):
 def eliminar_producto_categoria(request, categoria_id, producto_id):
     if request.method == 'POST':
         try:
-            producto = Producto.objects.get(id_producto=producto_id, id_categoria_id=categoria_id)
-            producto.id_categoria = None
+            producto = Producto.objects.get(id_producto=producto_id)
+            categoria = get_object_or_404(Categoria, pk=categoria_id)
+            # Remover de la relación many-to-many
+            producto.categorias.remove(categoria)
+            # Si era la categoría principal, limpiarla
+            if producto.id_categoria_id == categoria_id:
+                producto.id_categoria = None
             producto.save()
             
             # Obtener la lista actualizada de productos disponibles
@@ -262,11 +378,11 @@ def eliminar_producto_categoria(request, categoria_id, producto_id):
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({
                     'success': True,
-                    'message': f'Producto {producto.nombre} eliminado de la categoría exitosamente.',
+                    'message': f'El producto <strong>{producto.nombre}</strong> fue eliminado de la categoría.',
                     'productos_disponibles': productos_data
                 })
             else:
-                messages.success(request, f"Producto {producto.nombre} eliminado de la categoría.")
+                messages.success(request, f"El producto {producto.nombre} fue eliminado de la categoría.")
                 return redirect('categoria_producto', categoria_id=categoria_id)
                 
         except Producto.DoesNotExist:
@@ -291,19 +407,22 @@ def restaurar_producto_categoria(request, categoria_id, producto_id):
             producto = get_object_or_404(Producto, pk=producto_id)
             
             # Verificar que el producto no esté ya en la categoría
-            if producto.id_categoria == categoria:
+            if categoria in producto.categorias.all() or producto.id_categoria == categoria:
                 return JsonResponse({
                     'success': False,
                     'message': 'El producto ya está en esta categoría.'
                 })
             
-            # Restaurar el producto en la categoría
-            producto.id_categoria = categoria
+            # Restaurar el producto en la categoría (agregar a many-to-many)
+            producto.categorias.add(categoria)
+            # Si no tiene categoría principal, asignarla
+            if not producto.id_categoria:
+                producto.id_categoria = categoria
             producto.save()
             
             return JsonResponse({
                 'success': True,
-                'message': f'Producto "{producto.nombre}" restaurado en la categoría exitosamente.'
+                'message': 'Producto restaurado correctamente.'
             })
             
         except (Categoria.DoesNotExist, Producto.DoesNotExist):
@@ -359,6 +478,25 @@ def obtener_productos_categoria_ajax(request, categoria_id):
         'message': 'Método no permitido.'
     })
 
+
+def obtener_detalles_categoria(request, categoria_id):
+    """Obtener todos los detalles de una categoría"""
+    try:
+        categoria = get_object_or_404(Categoria, pk=categoria_id)
+        
+        return JsonResponse({
+            'success': True,
+            'categoria': {
+                'id': categoria.id_categoria,
+                'nombre': categoria.nombre or 'Sin nombre',
+                'descripcion': categoria.descripcion or ''
+            }
+        })
+    except Categoria.DoesNotExist:
+        return JsonResponse({
+            'success': False,
+            'message': 'Categoría no encontrada'
+        })
 
 def autocomplete_productos(request):
     from home.models import Producto

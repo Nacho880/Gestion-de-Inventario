@@ -2,905 +2,934 @@
 {% load humanize %}
 {% load static %}
 
-{% block title %}Estadística - Inventario{% endblock %}
+{% block title %}Estadísticas - Inventario{% endblock %}
 
 {% block extra_css %}
 {{ block.super }}
 <style>
-/* Tarjetas de estadísticas: fondo oscuro y letras blancas en modo dark */
-[data-theme="dark"] .card.border-success,
-[data-theme="dark"] .card.border-danger,
-[data-theme="dark"] .card.border-primary,
-[data-theme="dark"] .card.border-info {
-  background: #181c24 !important;
-  color: #fff !important;
-  border-color: inherit !important;
-}
-[data-theme="dark"] .card.border-success {
-  border-color: #198754 !important;
-}
-[data-theme="dark"] .card.border-danger {
-  border-color: #dc3545 !important;
-}
-[data-theme="dark"] .card.border-primary {
-  border-color: #0d6efd !important;
-}
-[data-theme="dark"] .card.border-info {
-  border-color: #0dcaf0 !important;
-}
-[data-theme="dark"] .card.border-success .card-title,
-[data-theme="dark"] .card.border-success i {
-  color: #198754 !important;
-  filter: none !important;
-}
-[data-theme="dark"] .card.border-danger .card-title,
-[data-theme="dark"] .card.border-danger i {
-  color: #dc3545 !important;
-  filter: none !important;
-}
-[data-theme="dark"] .card.border-primary .card-title,
-[data-theme="dark"] .card.border-primary i {
-  color: #0d6efd !important;
-  filter: none !important;
-}
-[data-theme="dark"] .card.border-info .card-title,
-[data-theme="dark"] .card.border-info i {
-  color: #0dcaf0 !important;
-  filter: none !important;
-}
-[data-theme="dark"] .grafico-contenedor {
-  background: #181c24 !important;
-  color: #fff !important;
-  border-color: #222 !important;
-}
-[data-theme="dark"] .grafico-titulo {
-  color: #60a5fa !important;
-}
-[data-theme="dark"] .chartjs-render-monitor {
-  background: #181c24 !important;
-}
-[data-theme="dark"] .card .text-muted {
-  color: #ccc !important;
+/* Estilos generales */
+.metric-card {
+  transition: transform 0.2s, box-shadow 0.2s;
+  border-radius: 12px;
+  height: 100%;
 }
 
-/* Estilos para filtros de estadísticas en modo claro */
-.form-control.rounded-pill.border-primary {
-  background: #ffffff !important;
-  color: #374151 !important;
-  border: 2px solid #0d6efd !important;
-  border-radius: 50px !important;
-  padding: 0.5rem 1rem !important;
-  font-size: 0.875rem !important;
-  transition: all 0.15s ease !important;
+.metric-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 16px rgba(0,0,0,0.15) !important;
 }
 
-.form-control.rounded-pill.border-primary:focus {
-  background: #ffffff !important;
-  color: #374151 !important;
-  border-color: #0d6efd !important;
-  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25) !important;
-  outline: none !important;
+.metric-icon {
+  font-size: 2.5rem;
+  opacity: 0.8;
 }
 
-.form-control.rounded-pill.border-primary::placeholder {
-  color: #6c757d !important;
-  opacity: 1 !important;
+.metric-value {
+  font-size: 2rem;
+  font-weight: bold;
+  margin: 0.5rem 0;
 }
 
-/* Estilos para filtros de estadísticas en modo oscuro */
-[data-theme="dark"] .form-control.rounded-pill.border-primary {
-  background: #23272b !important;
-  color: #fff !important;
-  border: 2px solid #0d6efd !important;
-  border-radius: 50px !important;
-  padding: 0.5rem 1rem !important;
-  font-size: 0.875rem !important;
-  transition: all 0.15s ease !important;
+.alert-card {
+  border-left: 4px solid;
+  border-radius: 8px;
 }
 
-[data-theme="dark"] .form-control.rounded-pill.border-primary:focus {
-  background: #23272b !important;
-  color: #fff !important;
-  border-color: #0d6efd !important;
-  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25) !important;
-  outline: none !important;
-}
-
-[data-theme="dark"] .form-control.rounded-pill.border-primary::placeholder {
-  color: #9ca3af !important;
-  opacity: 1 !important;
-}
-
-/* Estilos para botones de período - mantener diseño original en modo claro */
-.btn-group .btn {
-  /* Mantener diseño original de Bootstrap */
-  border-radius: 0.375rem !important;
-  font-size: 0.875rem !important;
-  padding: 0.375rem 0.75rem !important;
-  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !important;
-}
-
-/* Estilos para botones de período en modo oscuro - solo cambiar colores */
-[data-theme="dark"] .btn-group .btn {
-  /* Mantener la misma forma y tamaño que en modo claro */
-  border-radius: 0.375rem !important;
-  font-size: 0.875rem !important;
-  padding: 0.375rem 0.75rem !important;
-  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !important;
-}
-
-/* Estilos para botón "Actualizar" - mantener diseño original */
-.btn.btn-primary.rounded-pill {
-  /* Mantener diseño original de Bootstrap */
-  border-radius: 50rem !important;
-  font-size: 1rem !important;
-  padding: 0.5rem 1rem !important;
-  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !important;
-}
-
-/* Estilos para botón "Actualizar" en modo oscuro - solo cambiar colores */
-[data-theme="dark"] .btn.btn-primary.rounded-pill {
-  /* Mantener la misma forma y tamaño que en modo claro */
-  border-radius: 50rem !important;
-  font-size: 1rem !important;
-  padding: 0.5rem 1rem !important;
-  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !important;
-}
-
-.action-bar .form-control[type="text"]::placeholder,
-.action-bar input.form-control[type="search"]::placeholder {
-  color: #666 !important;
-  opacity: 1 !important;
-}
-[data-theme="dark"] .action-bar .form-control[type="text"]::placeholder,
-[data-theme="dark"] .action-bar input.form-control[type="search"]::placeholder {
-  color: #666 !important;
-  opacity: 1 !important;
-}
-
-/* Mejoras específicas para gráficos en móviles */
-@media (max-width: 576px) {
-  /* Contenedores de gráficos responsivos */
   .grafico-contenedor {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+  .grafico-titulo {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-bottom: 1rem;
+  color: #1976d2;
+}
+
+/* Modo oscuro */
+[data-theme="dark"] .grafico-contenedor {
+  background: #181c24;
+  border-color: #222;
+}
+
+[data-theme="dark"] .grafico-titulo {
+  color: #60a5fa;
+}
+
+[data-theme="dark"] .metric-card {
+  background: #181c24;
+  border-color: #333;
+}
+
+[data-theme="dark"] .card {
+  background: #181c24;
+  border-color: #333;
+  color: #fff;
+}
+
+[data-theme="dark"] .text-muted {
+  color: #aaa !important;
+}
+
+/* Ajustar tablas para que no excedan el ancho del bloque */
+.card .unified-table {
+  min-width: auto !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: auto !important;
-    min-height: 250px !important;
-    max-height: 350px !important;
-    margin: 0 auto !important;
-    padding: 0.5rem !important;
-    border-radius: 8px !important;
-  }
-  
-  /* Canvas de gráficos */
-  canvas {
-    width: 100% !important;
-    height: auto !important;
-    min-height: 250px !important;
-    max-height: 350px !important;
-    display: block !important;
-  }
-  
-  /* Títulos de gráficos */
-  .grafico-titulo {
-    font-size: 1rem !important;
-    text-align: center !important;
-    margin-bottom: 0.5rem !important;
-    font-weight: 600 !important;
-  }
-  
-  /* Cards de estadísticas más compactas */
-  .card {
-    margin-bottom: 0.75rem !important;
-  }
-  
-  .card-body {
-    padding: 0.75rem !important;
-  }
-  
-  .card-title {
-    font-size: 0.9rem !important;
-    margin-bottom: 0.5rem !important;
-  }
-  
-  /* Filtros más compactos */
-  .row.g-3 {
-    margin: 0 -0.25rem !important;
-  }
-  
-  .col-auto {
-    padding: 0 0.25rem !important;
-    margin-bottom: 0.5rem !important;
-  }
-  
-  .form-control {
-    font-size: 0.85rem !important;
-    padding: 0.4rem 0.6rem !important;
-    border-radius: 6px !important;
-  }
-  
-  .form-label {
-    font-size: 0.8rem !important;
-    margin-bottom: 0.3rem !important;
-  }
-  
-  /* Botones de período más compactos */
-  .btn-group {
-    flex-wrap: wrap !important;
-    justify-content: center !important;
-    gap: 0.25rem !important;
-  }
-  
-  .btn-group .btn {
-    font-size: 0.75rem !important;
-    padding: 0.3rem 0.5rem !important;
-    margin: 0.1rem !important;
-    border-radius: 5px !important;
-  }
-  
-  /* Resumen de período más compacto */
-  .alert-info {
-    padding: 0.75rem !important;
-    font-size: 0.85rem !important;
-    border-radius: 8px !important;
-  }
-  
-  .alert-info h5 {
-    font-size: 1rem !important;
-    margin-bottom: 0.5rem !important;
-  }
-  
-  .alert-info ul {
-    margin-bottom: 0 !important;
-    padding-left: 1rem !important;
-  }
-  
-  .alert-info li {
-    margin-bottom: 0.25rem !important;
-    font-size: 0.8rem !important;
-  }
-  
-  /* Contenedor principal más compacto */
-  .container {
-    padding: 0.5rem !important;
-  }
-  
-  /* Títulos principales */
-  h1 {
-    font-size: 1.3rem !important;
-    margin-bottom: 1rem !important;
-    text-align: center !important;
-  }
-  
-  /* Iconos más pequeños */
-  .bi {
-    font-size: 1.5rem !important;
-  }
-  
-  /* Texto de productos más compacto */
-  .fs-4 {
-    font-size: 1rem !important;
-  }
-  
-  .text-muted {
-    font-size: 0.8rem !important;
-  }
 }
 
-/* Mejoras para pantallas muy pequeñas */
-@media (max-width: 480px) {
-  .grafico-contenedor {
-    min-height: 200px !important;
-    max-height: 300px !important;
-    padding: 0.4rem !important;
+.card .table-responsive {
+  max-width: 100% !important;
+  overflow-x: auto !important;
   }
   
-  canvas {
-    min-height: 200px !important;
-    max-height: 300px !important;
+/* Responsive */
+@media (max-width: 768px) {
+  .metric-value {
+    font-size: 1.5rem;
+  }
+  
+  .metric-icon {
+    font-size: 2rem;
+  }
+  
+  .grafico-contenedor {
+    padding: 1rem;
   }
   
   .grafico-titulo {
-    font-size: 0.9rem !important;
-  }
-  
-  .card-body {
-    padding: 0.6rem !important;
-  }
-  
-  .card-title {
-    font-size: 0.85rem !important;
-  }
-  
-  .form-control {
-    font-size: 0.8rem !important;
-    padding: 0.35rem 0.5rem !important;
-  }
-  
-  .form-label {
-    font-size: 0.75rem !important;
-  }
-  
-  .btn-group .btn {
-    font-size: 0.7rem !important;
-    padding: 0.25rem 0.4rem !important;
-  }
-  
-  .alert-info {
-    padding: 0.6rem !important;
-    font-size: 0.8rem !important;
-  }
-  
-  .alert-info h5 {
-    font-size: 0.9rem !important;
-  }
-  
-  .alert-info li {
-    font-size: 0.75rem !important;
-  }
-  
-  h1 {
-    font-size: 1.2rem !important;
-  }
-  
-  .fs-4 {
-    font-size: 0.9rem !important;
-  }
-  
-  .text-muted {
-    font-size: 0.75rem !important;
-  }
-  
-  .bi {
-    font-size: 1.3rem !important;
+    font-size: 1.2rem;
   }
 }
 
-/* Mejoras para orientación landscape */
-@media (max-width: 768px) and (orientation: landscape) {
-  .grafico-contenedor {
-    min-height: 200px !important;
-    max-height: 250px !important;
+/* Botones de período */
+.btn-group.flex-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
   }
   
-  canvas {
-    min-height: 200px !important;
-    max-height: 250px !important;
+.btn-group.flex-wrap .btn {
+  margin: 0;
+  border-radius: 0.375rem !important;
+  margin-right: 0.25rem;
+  margin-bottom: 0.25rem;
+  flex: 0 0 auto;
   }
-  
-  .container {
-    padding: 0.3rem !important;
-  }
-  
-  .card {
-    margin-bottom: 0.5rem !important;
-  }
-  
-  .card-body {
-    padding: 0.5rem !important;
-  }
-}
 
-.card-title.text-nowrap {
-  white-space: nowrap !important;
-  font-size: 1.1rem;
-}
-@media (max-width: 600px) {
-  .card-title.text-nowrap {
-    font-size: 0.95rem;
-  }
-}
-
-/* Botones de grupo sin huecos en las uniones */
-.btn-group .btn {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  border-radius: 0 !important;
-}
-
-.btn-group .btn:first-child {
+.btn-group.flex-wrap .btn:first-child {
   border-top-left-radius: 0.375rem !important;
   border-bottom-left-radius: 0.375rem !important;
 }
 
-.btn-group .btn:last-child {
+.btn-group.flex-wrap .btn:last-child {
   border-top-right-radius: 0.375rem !important;
   border-bottom-right-radius: 0.375rem !important;
 }
 
-/* Agrupar todo el CSS de modo oscuro en un solo bloque */
-[data-theme="dark"] {
-  /* Botones de grupo sin huecos en las uniones en modo oscuro */
-  .btn-group .btn {
-    background: #23272b !important;
-    border-color: #23272b !important;
-    color: #fff !important;
+[data-theme="dark"] .btn-group.flex-wrap .btn {
+  background: #23272b;
+  border-color: #23272b;
+  color: #fff;
   }
-  .btn-group .btn.active,
-  .btn-group .btn:active,
-  .btn-group .btn:focus,
-  .btn-group .btn:hover {
-    background: #3b82f6 !important;
-    border-color: #3b82f6 !important;
-    color: #fff !important;
-  }
+
+[data-theme="dark"] .btn-group.flex-wrap .btn.active,
+[data-theme="dark"] .btn-group.flex-wrap .btn:hover {
+  background: #3b82f6;
+  border-color: #3b82f6;
 }
 
-@media (max-width: 768px) {
-  .grafico-contenedor {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    margin-left: 0 !important;
-    border-radius: 10px !important;
-    padding: 0.5rem 0.2rem 1rem 0.2rem !important;
-    box-sizing: border-box !important;
-  }
-  .grafico-contenedor .d-flex {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 0.5rem !important;
-  }
-  .grafico-titulo {
-    font-size: 1.1rem !important;
-    margin-bottom: 0.5rem !important;
-    text-align: center !important;
-  }
-  .grafico-contenedor label,
-  .grafico-contenedor select {
-    font-size: 0.95rem !important;
-    width: 100% !important;
-    margin-bottom: 0.3rem !important;
-  }
-  .grafico-contenedor select {
-    min-width: 0 !important;
-    max-width: 100% !important;
-    display: block !important;
-  }
-  .grafico-contenedor .d-flex.gap-2 {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 0.2rem !important;
-    margin-bottom: 0.5rem !important;
-  }
-  .grafico-contenedor canvas {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    height: 250px !important;
-    min-height: 180px !important;
-    max-height: 300px !important;
-    display: block !important;
-    margin: 0 auto !important;
-    border-radius: 8px !important;
-    background: #fff !important;
-  }
-  .container {
-    padding: 0.2rem !important;
-  }
-  .row.g-3, .row.justify-content-center {
-    flex-direction: column !important;
-    gap: 0.5rem !important;
-    margin: 0 !important;
-  }
-  .col-auto, .col-12, .col-sm-6, .col-lg-3 {
-    width: 100% !important;
-    max-width: 100% !important;
-    flex: 0 0 100% !important;
-    padding: 0 !important;
-    margin-bottom: 0.5rem !important;
-  }
-  .btn-group {
-    flex-wrap: wrap !important;
-    justify-content: stretch !important;
-    width: 100% !important;
-    gap: 0.2rem !important;
-  }
-  .btn-group .btn {
-    width: 100% !important;
-    margin-bottom: 0.2rem !important;
-    font-size: 0.9rem !important;
-  }
-  .alert-info, .alert-warning {
-    font-size: 0.9rem !important;
-    padding: 0.7rem !important;
-  }
-  h1 {
-    font-size: 1.1rem !important;
-    margin-bottom: 0.7rem !important;
-    text-align: center !important;
-  }
-  .card {
-    margin-bottom: 0.7rem !important;
-    border-radius: 10px !important;
-  }
-  .card-body {
-    padding: 0.7rem !important;
-  }
-  .card-title {
-    font-size: 1rem !important;
-    margin-bottom: 0.4rem !important;
+@media (max-width: 576px) {
+  .btn-group.flex-wrap .btn {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-width: calc(50% - 0.25rem);
   }
 }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container py-5">
-  <h1 class="fw-bold mb-0 mt-6 mb-4">Estadística de Ventas y Compras</h1>
+<div class="container py-4">
+  <h1 class="fw-bold mb-4">
+    </i>Estadísticas
+  </h1>
 
-  <!-- Destacado: Productos más y menos vendidos, y productos más y menos comprados -->
-  <div class="row mb-4 justify-content-center">
-    <div class="col-12 col-sm-6 col-lg-3 mb-3 mb-lg-0">
-      <div class="card shadow-sm border-success border-2 h-100">
-        <div class="card-body text-center">
-          <h5 class="card-title text-success fw-bold mb-2">Producto más vendido</h5>
-          <div class="d-flex align-items-center mb-2" style="min-height:3em; gap:0.25em;">
-            <div class="flex-shrink-0 ms-3" style="margin-right:0;">
-              <i class="bi bi-trophy-fill" style="font-size:2.5em; color:#198754; margin:0;"></i>
+  <!-- Filtros -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <form method="get" class="row g-3 align-items-end" id="formFiltros">
+        <div class="col-md-2">
+          <label for="top" class="form-label fw-semibold">Top:</label>
+          <input type="number" id="top" name="top" value="{{ top }}" min="1" max="100" class="form-control">
             </div>
-            <div class="flex-grow-1 text-center w-100">
-              {% if producto_mas_vendido %}
-                <div class="fs-4 fw-bold">{{ producto_mas_vendido.producto__nombre }}</div>
-                <div class="text-muted">Cantidad vendida: <span class="fw-semibold">{{ producto_mas_vendido.total_vendido|default:"0"|intcomma }}</span></div>
-              {% else %}
-                <div class="text-muted">No hay ventas en este período</div>
-              {% endif %}
+        <div class="col-md-3">
+          <label for="fecha_inicio" class="form-label fw-semibold">Fecha inicio:</label>
+          <input type="date" id="fecha_inicio" name="fecha_inicio" value="{{ fecha_inicio }}" class="form-control">
             </div>
+        <div class="col-md-3">
+          <label for="fecha_fin" class="form-label fw-semibold">Fecha fin:</label>
+          <input type="date" id="fecha_fin" name="fecha_fin" value="{{ fecha_fin }}" class="form-control">
           </div>
+        <div class="col-md-12 col-lg-12">
+          <label class="form-label fw-semibold d-block mb-2">Período rápido:</label>
+          <div class="btn-group flex-wrap" role="group" style="width: 100%;">
+            <button type="button" class="btn {% if periodo_actual == 'hoy' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" onclick="setPeriodo('hoy')">Hoy</button>
+            <button type="button" class="btn {% if periodo_actual == 'ayer' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" onclick="setPeriodo('ayer')">Ayer</button>
+            <button type="button" class="btn {% if periodo_actual == 'semana' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" onclick="setPeriodo('semana')">Semana</button>
+            <button type="button" class="btn {% if periodo_actual == 'mes' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" onclick="setPeriodo('mes')">Mes</button>
+            <button type="button" class="btn {% if periodo_actual == 'año' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" onclick="setPeriodo('año')">Año</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="limpiarFiltros()">Limpiar</button>
         </div>
       </div>
+        <div class="col-md-12 mt-3">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-arrow-clockwise me-2"></i>Actualizar
+          </button>
     </div>
-    <div class="col-12 col-sm-6 col-lg-3 mb-3 mb-lg-0">
-      <div class="card shadow-sm border-danger border-2 h-100">
-        <div class="card-body text-center">
-          <h5 class="card-title text-danger fw-bold mb-2">Producto menos vendido</h5>
-          <div class="d-flex align-items-center mb-2" style="min-height:3em; gap:0.25em;">
-            <div class="flex-shrink-0 ms-3" style="margin-right:0;">
-              <i class="bi bi-graph-down" style="font-size:2.5em; color:#dc3545; margin:0;"></i>
+      </form>
             </div>
-            <div class="flex-grow-1 text-center w-100">
-              {% if producto_menos_vendido %}
-                <div class="fs-4 fw-bold">{{ producto_menos_vendido.producto__nombre }}</div>
-                <div class="text-muted">Cantidad vendida: <span class="fw-semibold">{{ producto_menos_vendido.total_vendido|default:"0"|intcomma }}</span></div>
-              {% else %}
-                <div class="text-muted">No hay ventas en este período</div>
-              {% endif %}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-sm-6 col-lg-3 mb-3 mb-lg-0">
-      <div class="card shadow-sm border-primary border-2 h-100">
-        <div class="card-body text-center">
-          <h5 class="card-title text-primary fw-bold mb-2">Producto más comprado</h5>
-          <div class="d-flex align-items-center mb-2" style="min-height:3em; gap:0.25em;">
-            <div class="flex-shrink-0 ms-3" style="margin-right:0;">
-              <i class="bi bi-cart-plus-fill" style="font-size:2.5em; color:#0d6efd; margin:0;"></i>
-            </div>
-            <div class="flex-grow-1 text-center w-100">
-              {% if producto_mas_comprado %}
-                <div class="fs-4 fw-bold">{{ producto_mas_comprado.producto__nombre }}</div>
-                <div class="text-muted">Cantidad comprada: <span class="fw-semibold">{{ producto_mas_comprado.total_comprado|default:"0"|intcomma }}</span></div>
-              {% else %}
-                <div class="text-muted">No hay compras en este período</div>
-              {% endif %}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-sm-6 col-lg-3">
-      <div class="card shadow-sm border-info border-2 h-100">
-        <div class="card-body text-center">
-          <h5 class="card-title text-info fw-bold mb-2 text-nowrap">Producto menos comprado</h5>
-          <div class="d-flex align-items-center mb-2" style="min-height:3em; gap:0.25em;">
-            <div class="flex-shrink-0 ms-3" style="margin-right:0;">
-              <i class="bi bi-cart-dash" style="font-size:2.5em; color:#0dcaf0; margin:0;"></i>
-            </div>
-            <div class="flex-grow-1 text-center w-100">
-              {% if producto_menos_comprado %}
-                <div class="fs-4 fw-bold">{{ producto_menos_comprado.producto__nombre }}</div>
-                <div class="text-muted">Cantidad comprada: <span class="fw-semibold">{{ producto_menos_comprado.total_comprado|default:"0"|intcomma }}</span></div>
-              {% else %}
-                <div class="text-muted">No hay compras en este período</div>
-              {% endif %}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Filtros generales -->
-  <form method="get" class="row g-3 justify-content-center align-items-end mb-3" id="formFiltrosFechas">
-    <div class="col-auto">
-      <label for="top" class="form-label fw-semibold">Mostrar top:</label>
-      <input type="number" id="top" name="top" value="{{ top|default:'10' }}" min="1" max="1000" class="form-control rounded-pill border-primary" style="width: 120px;" />
-    </div>
-    <div class="col-auto">
-      <label for="fecha_inicio" class="form-label fw-semibold">Fecha inicio:</label>
-      <input type="date" id="fecha_inicio" name="fecha_inicio" value="{{ fecha_inicio|default:'' }}" class="form-control rounded-pill border-primary" style="width: 180px;" />
-    </div>
-    <div class="col-auto">
-      <label for="fecha_fin" class="form-label fw-semibold">Fecha fin:</label>
-      <input type="date" id="fecha_fin" name="fecha_fin" value="{{ fecha_fin|default:'' }}" class="form-control rounded-pill border-primary" style="width: 180px;" />
-    </div>
-    <div class="col-auto d-grid">
-      <button type="submit" class="btn btn-primary rounded-pill px-5 fw-semibold">Actualizar</button>
-    </div>
-  </form>
-
-  <!-- Botones rápidos para períodos comunes -->
-  <div class="row justify-content-center mb-3">
-    <div class="col-auto">
-      <div class="btn-group" role="group">
-        <button type="button" class="btn {% if periodo_actual == 'hoy' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" onclick="setPeriodo('hoy')">Hoy</button>
-        <button type="button" class="btn {% if periodo_actual == 'ayer' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" onclick="setPeriodo('ayer')">Ayer</button>
-        <button type="button" class="btn {% if periodo_actual == 'semana' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" onclick="setPeriodo('semana')">Esta semana</button>
-        <button type="button" class="btn {% if periodo_actual == 'mes' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" onclick="setPeriodo('mes')">Este mes</button>
-        <button type="button" class="btn {% if periodo_actual == 'mes_anterior' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" onclick="setPeriodo('mes_anterior')">Mes anterior</button>
-        <button type="button" class="btn {% if periodo_actual == 'año' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" onclick="setPeriodo('año')">Este año</button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="limpiarFiltros()">Limpiar filtros</button>
-      </div>
-    </div>
   </div>
 
   {% if advertencia_fecha %}
-  <div class="alert alert-warning text-center">La fecha de inicio era mayor que la fecha final. Se han invertido para mostrar resultados.</div>
-  {% endif %}
+  <div class="alert alert-warning">Las fechas fueron invertidas automáticamente.</div>
+              {% endif %}
 
-  {% if request.GET.debug %}
-  <div class="alert alert-info text-center">
-    <strong>Debug:</strong> Período detectado: <span class="badge bg-primary">{{ debug_periodo }}</span> | 
-    Fecha inicio: {{ fecha_inicio|default:"No definida" }} | 
-    Fecha fin: {{ fecha_fin|default:"No definida" }}
-  </div>
-  {% endif %}
-
-  <!-- Análisis general del período seleccionado -->
-  <div class="alert alert-info" id="resumenPeriodo">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <h5 class="fw-bold mb-0">
-        {% if fecha_inicio and fecha_fin %}
-          Resumen del período ({{ fecha_inicio }} / {{ fecha_fin }}):
-        {% elif fecha_inicio %}
-          Resumen desde {{ fecha_inicio }}:
-        {% elif fecha_fin %}
-          Resumen hasta {{ fecha_fin }}:
-        {% else %}
-          Resumen general (sin filtros de fecha):
-        {% endif %}
-      </h5>
-      <small class="text-muted">Datos del período seleccionado</small>
+  <!-- Métricas principales de inventario -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3 col-sm-6">
+      <div class="card metric-card border-primary">
+        <div class="card-body text-center">
+          <i class="bi bi-currency-dollar metric-icon text-primary"></i>
+          <div class="metric-value text-primary">${{ valor_total_inventario|intcomma }}</div>
+          <div class="text-muted">Valor Total Inventario</div>
+            </div>
+          </div>
+        </div>
+    <div class="col-md-3 col-sm-6">
+      <div class="card metric-card border-success">
+        <div class="card-body text-center">
+          <i class="bi bi-box-seam metric-icon text-success"></i>
+          <div class="metric-value text-success">{{ total_productos|intcomma }}</div>
+          <div class="text-muted">Total Productos</div>
+      </div>
     </div>
-    <ul class="mb-0">
-      <li>Total vendido: <strong>{{ totales_ventas.total_cant|default:"0"|intcomma }}</strong> unidades por <strong>${{ totales_ventas.total_monto|default:"0"|floatformat:0|intcomma }}</strong>.</li>
-      <li>Total comprado: <strong>{{ totales_compras.total_cant|default:"0"|intcomma }}</strong> unidades por <strong>${{ totales_compras.total_monto|default:"0"|floatformat:0|intcomma }}</strong>.</li>
-      <li>Producto más vendido: <strong>{% if producto_mas_vendido %}{{ producto_mas_vendido.producto__nombre }}{% else %}No hay ventas en este período{% endif %}</strong>{% if producto_mas_vendido %} ({{ producto_mas_vendido.total_vendido|default:"0"|intcomma }} unidades){% endif %}.</li>
-      <li>Producto más comprado: <strong>{% if producto_mas_comprado %}{{ producto_mas_comprado.producto__nombre }}{% else %}No hay compras en este período{% endif %}</strong>{% if producto_mas_comprado %} ({{ producto_mas_comprado.total_comprado|default:"0"|intcomma }} unidades){% endif %}.</li>
-    </ul>
+    </div>
+    <div class="col-md-3 col-sm-6">
+      <div class="card metric-card border-warning">
+        <div class="card-body text-center">
+          <i class="bi bi-exclamation-triangle metric-icon text-warning"></i>
+          <div class="metric-value text-warning">{{ productos_stock_bajo|intcomma }}</div>
+          <div class="text-muted">Stock Bajo</div>
+            </div>
+            </div>
+          </div>
+    <div class="col-md-3 col-sm-6">
+      <div class="card metric-card border-danger">
+        <div class="card-body text-center">
+          <i class="bi bi-x-circle metric-icon text-danger"></i>
+          <div class="metric-value text-danger">{{ productos_sin_stock|intcomma }}</div>
+          <div class="text-muted">Sin Stock</div>
+        </div>
+      </div>
+    </div>
+            </div>
+
+  <!-- Alertas de inventario -->
+  {% if productos_stock_bajo > 0 or productos_sin_stock > 0 %}
+  <div class="row g-3 mb-4">
+    {% if productos_stock_bajo > 0 %}
+    <div class="col-md-6">
+      <div class="card alert-card border-warning">
+        <div class="card-header bg-warning text-dark">
+          <i class="bi bi-exclamation-triangle me-2"></i>Productos con Stock Bajo
+            </div>
+        <div class="card-body">
+          <div class="list-group">
+            {% for producto in productos_stock_bajo_lista %}
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <strong>{{ producto.nombre }}</strong>
+                <br>
+                <small class="text-muted">Stock: {{ producto.stock_actual }} / Mínimo: {{ producto.stock_minimo|default:"N/A" }}</small>
+          </div>
+              <span class="badge bg-warning text-dark">{{ producto.stock_actual }}</span>
+        </div>
+            {% endfor %}
+      </div>
+    </div>
+  </div>
+    </div>
+              {% endif %}
+    
+    {% if productos_sin_stock > 0 %}
+    <div class="col-md-6">
+      <div class="card alert-card border-danger">
+        <div class="card-header bg-danger text-white">
+          <i class="bi bi-x-circle me-2"></i>Productos Sin Stock
+            </div>
+        <div class="card-body">
+          <div class="list-group">
+            {% for producto in productos_sin_stock_lista %}
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <strong>{{ producto.nombre }}</strong>
+                <br>
+                <small class="text-muted">{{ producto.marca }}</small>
+          </div>
+              <span class="badge bg-danger">0</span>
+        </div>
+            {% endfor %}
+      </div>
+    </div>
+            </div>
+  </div>
+              {% endif %}
+            </div>
+  {% endif %}
+
+  <!-- Resumen de movimiento -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="card border-success">
+        <div class="card-header bg-success text-white">
+          <i class="bi bi-receipt me-2"></i>Resumen de Ventas
+          </div>
+        <div class="card-body">
+          <div class="row text-center">
+            <div class="col-6">
+              <div class="fs-3 fw-bold text-success">{{ totales_ventas.total_cant|default:0|intcomma }}</div>
+              <div class="text-muted">Unidades</div>
+            </div>
+            <div class="col-6">
+              <div class="fs-3 fw-bold text-success">${{ totales_ventas.total_monto|default:0|floatformat:0|intcomma }}</div>
+              <div class="text-muted">Monto Total</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card border-primary">
+        <div class="card-header bg-primary text-white">
+          <i class="bi bi-cart-plus me-2"></i>Resumen de Compras
+        </div>
+        <div class="card-body">
+          <div class="row text-center">
+            <div class="col-6">
+              <div class="fs-3 fw-bold text-primary">{{ totales_compras.total_cant|default:0|intcomma }}</div>
+              <div class="text-muted">Unidades</div>
+            </div>
+            <div class="col-6">
+              <div class="fs-3 fw-bold text-primary">${{ totales_compras.total_monto|default:0|floatformat:0|intcomma }}</div>
+              <div class="text-muted">Monto Total</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <style>
-  .grafico-contenedor {
-    background: #fff;
-    border-radius: 18px;
-    box-shadow: 0 4px 24px 0 rgba(0, 123, 255, 0.10), 0 1.5px 6px 0 rgba(0,0,0,0.05);
-    padding: 2.5rem 2rem 2rem 2rem;
-    margin-bottom: 2.5rem;
-    border: 2px solid #e3eafc;
-    width: 100%;
-  }
-  .grafico-titulo {
-    text-align: center;
-    font-size: 2.2rem;
-    font-weight: bold;
-    color: #1976d2;
-    margin-bottom: 1.5rem;
-    letter-spacing: 1px;
-  }
-  .grafico-contenedor canvas {
-    width: 100% !important;
-    max-width: 100%;
-    height: 400px !important;
-    min-height: 300px;
-    display: block;
-    margin: 0 auto;
-  }
-</style>
+  <!-- Gráfico: Compras vs Ventas -->
+  <div class="grafico-contenedor">
+    <div class="grafico-titulo">Compras vs Ventas</div>
+    <canvas id="graficoComprasVentas" style="max-height: 400px;"></canvas>
+    </div>
 
+  <!-- Gráfico: Top Productos -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
 <div class="grafico-contenedor">
-  <div class="d-flex justify-content-between align-items-center mb-2">
-    <div class="grafico-titulo" id="graficoTitulo">Ventas</div>
-    <div class="d-flex gap-2 align-items-center">
-      <label for="tipoDatoGrafico" class="fw-semibold me-2">Mostrar:</label>
-      <select id="tipoDatoGrafico" class="form-select d-inline-block w-auto rounded-pill">
-        <option value="ventas" selected>Ventas</option>
-        <option value="compras">Compras</option>
-      </select>
-      <label for="tipoGrafico" class="fw-semibold ms-3 me-2">Tipo de gráfico:</label>
-      <select id="tipoGrafico" class="form-select d-inline-block w-auto rounded-pill">
-        <option value="bar" selected>Barras</option>
-        <option value="pie">Circular</option>
-      </select>
+        <div class="grafico-titulo">Top Productos Vendidos</div>
+        <canvas id="graficoProductosVendidos"></canvas>
+    </div>
+    </div>
+    <div class="col-md-6">
+      <div class="grafico-contenedor">
+        <div class="grafico-titulo">Top Productos Comprados</div>
+        <canvas id="graficoProductosComprados"></canvas>
+    </div>
+    </div>
+</div>
+
+  <!-- Gráfico: Categorías -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="grafico-contenedor">
+        <div class="grafico-titulo">Categorías Más Ventas</div>
+        <canvas id="graficoCategoriasVentas"></canvas>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="grafico-contenedor">
+        <div class="grafico-titulo">Categorías Más Compradas</div>
+        <canvas id="graficoCategoriasCompradas"></canvas>
+      </div>
     </div>
   </div>
-  <div id="mensajeSinDatos" style="display:none; text-align:center; color:#888; font-size:1.2em; padding:2em 0;">No hay datos suficientes para mostrar el gráfico.</div>
-  <canvas id="graficoUnificado"></canvas>
+
+  <!-- Tablas de información -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="card shadow-lg border-0">
+        <div class="card-header bg-gradient fw-bold" style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); color: #000;">
+          <i class="bi bi-trophy me-2"></i>Top Productos Vendidos
+        </div>
+        <div class="card-body px-4 py-4">
+          <div class="table-responsive" style="max-width: 100%; overflow-x: auto;">
+            <table class="unified-table" style="width: 100%; max-width: 100%;">
+              <thead>
+                <tr>
+                  <th class="text-left">Producto</th>
+                  <th class="text-center">Cantidad</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in productos_vendidos %}
+                <tr>
+                  <td class="text-left">{{ item.producto__nombre }}</td>
+                  <td class="text-center">{{ item.total_vendido|intcomma }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="2" class="text-center text-muted">No hay datos</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-lg border-0">
+        <div class="card-header bg-gradient fw-bold" style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); color: #000;">
+          <i class="bi bi-cart-plus me-2"></i>Top Productos Comprados
+        </div>
+        <div class="card-body px-4 py-4">
+          <div class="table-responsive" style="max-width: 100%; overflow-x: auto;">
+            <table class="unified-table" style="width: 100%; max-width: 100%;">
+              <thead>
+                <tr>
+                  <th class="text-left">Producto</th>
+                  <th class="text-center">Cantidad</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in productos_comprados %}
+                <tr>
+                  <td class="text-left">{{ item.producto__nombre }}</td>
+                  <td class="text-center">{{ item.total_comprado|intcomma }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="2" class="text-center text-muted">No hay datos</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Productos sin movimiento -->
+  {% if productos_sin_movimiento %}
+  <div class="card shadow-lg border-0 mb-4">
+    <div class="card-header bg-gradient fw-bold" style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); color: #000;">
+      <i class="bi bi-info-circle me-2"></i>Productos Sin Movimiento (Últimos 30 días)
+    </div>
+    <div class="card-body px-4 py-4">
+      <div class="table-responsive" style="max-width: 100%; overflow-x: auto;">
+        <table class="unified-table" style="width: 100%; max-width: 100%;">
+          <thead>
+            <tr>
+              <th class="text-left">Producto</th>
+              <th class="text-left">Marca</th>
+              <th class="text-center">Stock Actual</th>
+              <th class="text-center">Precio Unitario</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for producto in productos_sin_movimiento %}
+            <tr>
+              <td class="text-left">{{ producto.nombre }}</td>
+              <td class="text-left">{{ producto.marca }}</td>
+              <td class="text-center">{{ producto.stock_actual|intcomma }}</td>
+              <td class="text-center">${{ producto.precio_unitario|intcomma }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Proveedores -->
+  {% if compras_por_proveedor %}
+  <div class="card shadow-lg border-0 mb-4">
+    <div class="card-header bg-gradient fw-bold" style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); color: #000;">
+      <i class="bi bi-truck me-2"></i>Gasto por Proveedor
+    </div>
+    <div class="card-body px-4 py-4">
+      <div class="table-responsive" style="max-width: 100%; overflow-x: auto;">
+        <table class="unified-table" style="width: 100%; max-width: 100%;">
+          <thead>
+            <tr>
+              <th class="text-left">Proveedor</th>
+              <th class="text-center">Cantidad</th>
+              <th class="text-center">Monto Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in compras_por_proveedor %}
+            <tr>
+              <td class="text-left">{{ item.compra__proveedor__nombre|default:"Sin proveedor" }}</td>
+              <td class="text-center">{{ item.total_cant|intcomma }}</td>
+              <td class="text-center">${{ item.total_monto|intcomma }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+  </div>
+    </div>
+  </div>
+  {% endif %}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 <script>
-// Variables de datos para los gráficos
-const ventasLabels = [{% for item in productos_vendidos|slice:":10" %}"{{ item.producto__nombre|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}];
-const ventasData = [{% for item in productos_vendidos|slice:":10" %}{{ item.total_vendido|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}];
-const ventasMontos = [{% for item in productos_vendidos|slice:":10" %}{{ item.monto_generado|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}];
-const comprasLabels = [{% for item in productos_comprados|slice:":10" %}"{{ item.producto__nombre|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}];
-const comprasData = [{% for item in productos_comprados|slice:":10" %}{{ item.total_comprado|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}];
-const comprasMontos = [{% for item in productos_comprados|slice:":10" %}{{ item.monto_gastado|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}];
-
-function renderGrafico(tipoDato = 'ventas', tipoGrafico = 'bar') {
-  if (window.chartUnificado) window.chartUnificado.destroy();
-  let labels, data, montos, titulo;
-  let backgroundColor, borderColor, datalabelsColor, ejeColor, tituloColor;
-
-  // Paletas de colores
-  const coloresVentas = [
-    'rgba(33, 150, 243, 0.7)',   // Azul
-    'rgba(255, 193, 7, 0.7)',    // Amarillo
-    'rgba(76, 175, 80, 0.7)',    // Verde
-    'rgba(244, 67, 54, 0.7)',    // Rojo
-    'rgba(156, 39, 176, 0.7)',   // Morado
-    'rgba(255, 87, 34, 0.7)',    // Naranja
-    'rgba(0, 188, 212, 0.7)',    // Turquesa
-    'rgba(233, 30, 99, 0.7)',    // Rosa
-    'rgba(205, 220, 57, 0.7)',   // Lima
-    'rgba(121, 85, 72, 0.7)'     // Café
+// Datos para gráficos
+const ventasPorDia = [
+  {% for item in ventas_por_dia %}
+  {
+    venta__fecha__date: "{{ item.venta__fecha__date }}",
+    total_cant: {{ item.total_cant|default:0 }},
+    total_monto: {{ item.total_monto|default:0 }}
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
   ];
-  const coloresCompras = [
-    'rgba(76, 175, 80, 0.7)',    // Verde
-    'rgba(255, 193, 7, 0.7)',    // Amarillo
-    'rgba(33, 150, 243, 0.7)',   // Azul
-    'rgba(244, 67, 54, 0.7)',    // Rojo
-    'rgba(156, 39, 176, 0.7)',   // Morado
-    'rgba(255, 87, 34, 0.7)',    // Naranja
-    'rgba(0, 188, 212, 0.7)',    // Turquesa
-    'rgba(233, 30, 99, 0.7)',    // Rosa
-    'rgba(205, 220, 57, 0.7)',   // Lima
-    'rgba(121, 85, 72, 0.7)'     // Café
-  ];
+const comprasPorDia = [
+  {% for item in compras_por_dia %}
+  {
+    compra__fecha__date: "{{ item.compra__fecha__date }}",
+    total_cant: {{ item.total_cant|default:0 }},
+    total_monto: {{ item.total_monto|default:0 }}
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+const productosVendidos = [
+  {% for item in productos_vendidos %}
+  {
+    producto__nombre: "{{ item.producto__nombre|escapejs }}",
+    total_vendido: {{ item.total_vendido|default:0 }},
+    monto_generado: {{ item.monto_generado|default:0 }}
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+const productosComprados = [
+  {% for item in productos_comprados %}
+  {
+    producto__nombre: "{{ item.producto__nombre|escapejs }}",
+    total_comprado: {{ item.total_comprado|default:0 }},
+    monto_gastado: {{ item.monto_gastado|default:0 }}
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+const categoriasVendidas = [
+  {% for item in categorias_vendidas %}
+  {
+    producto__id_categoria__nombre: "{{ item.producto__id_categoria__nombre|default:'Sin categoría'|escapejs }}",
+    total_vendido: {{ item.total_vendido|default:0 }},
+    monto_generado: {{ item.monto_generado|default:0 }}
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+const categoriasCompradas = [
+  {% for item in categorias_compradas %}
+  {
+    producto__id_categoria__nombre: "{{ item.producto__id_categoria__nombre|default:'Sin categoría'|escapejs }}",
+    total_comprado: {{ item.total_comprado|default:0 }},
+    monto_gastado: {{ item.monto_gastado|default:0 }}
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
 
-  if (tipoDato === 'ventas') {
-    labels = ventasLabels;
-    data = ventasData;
-    montos = ventasMontos;
-    titulo = 'Ventas';
-    // Multicolor para ventas
-    backgroundColor = tipoGrafico === 'pie' ? coloresVentas.slice(0, data.length) : coloresVentas.slice(0, data.length);
-    borderColor = '#1976d2';
-    datalabelsColor = '#1976d2';
-    ejeColor = '#1976d2';
-    tituloColor = '#1976d2';
-  } else {
-    labels = comprasLabels;
-    data = comprasData;
-    montos = comprasMontos;
-    titulo = 'Compras';
-    // Multicolor para compras
-    backgroundColor = tipoGrafico === 'pie' ? coloresCompras.slice(0, data.length) : coloresCompras.slice(0, data.length);
-    borderColor = '#4CAF50';
-    datalabelsColor = '#4CAF50';
-    ejeColor = '#4CAF50';
-    tituloColor = '#4CAF50';
+// Detectar modo oscuro
+function isDarkMode() {
+  return document.documentElement.getAttribute('data-theme') === 'dark';
+}
+
+// Colores según modo
+function getColors() {
+  if (isDarkMode()) {
+    return {
+      primary: 'rgba(96, 165, 250, 0.8)',
+      success: 'rgba(74, 222, 128, 0.8)',
+      warning: 'rgba(251, 191, 36, 0.8)',
+      danger: 'rgba(248, 113, 113, 0.8)',
+      text: '#fff',
+      grid: 'rgba(255, 255, 255, 0.1)'
+    };
   }
-  document.getElementById('graficoTitulo').textContent = titulo;
-  document.getElementById('graficoTitulo').style.color = tituloColor;
-  const maxY = Math.max(...data, 1);
-  const suggestedMax = Math.ceil(maxY * 1.1);
-  const ctx = document.getElementById('graficoUnificado').getContext('2d');
-  if (data.length === 0) {
-    document.getElementById('graficoUnificado').style.display = 'none';
-    document.getElementById('mensajeSinDatos').style.display = 'block';
-    document.getElementById('graficoTitulo').textContent = titulo;
-    document.getElementById('graficoTitulo').style.color = tituloColor;
+  return {
+    primary: 'rgba(13, 110, 253, 0.8)',
+    success: 'rgba(25, 135, 84, 0.8)',
+    warning: 'rgba(255, 193, 7, 0.8)',
+    danger: 'rgba(220, 53, 69, 0.8)',
+    text: '#333',
+    grid: 'rgba(0, 0, 0, 0.1)'
+  };
+}
+
+// Gráfico: Compras vs Ventas
+function renderComprasVentas() {
+  const colors = getColors();
+  const labels = [];
+  const ventasData = [];
+  const comprasData = [];
+  
+  // Combinar fechas de ventas y compras
+  const allDates = new Set();
+  
+  // Verificar y agregar fechas de ventas
+  if (ventasPorDia && Array.isArray(ventasPorDia) && ventasPorDia.length > 0) {
+    ventasPorDia.forEach(v => {
+      if (v && v.venta__fecha__date) {
+        allDates.add(v.venta__fecha__date);
+      }
+    });
+  }
+  
+  // Verificar y agregar fechas de compras
+  if (comprasPorDia && Array.isArray(comprasPorDia) && comprasPorDia.length > 0) {
+    comprasPorDia.forEach(c => {
+      if (c && c.compra__fecha__date) {
+        allDates.add(c.compra__fecha__date);
+      }
+    });
+  }
+  
+  const sortedDates = Array.from(allDates).sort();
+  
+  if (sortedDates.length === 0) {
+    // Si no hay datos, mostrar un mensaje
+    labels.push('Sin datos');
+    ventasData.push(0);
+    comprasData.push(0);
+  } else {
+    sortedDates.forEach(date => {
+      try {
+        // Formatear fecha
+        const dateObj = new Date(date);
+        if (isNaN(dateObj.getTime())) {
+          // Si la fecha no es válida, usar el string directamente
+          labels.push(date);
+        } else {
+          labels.push(dateObj.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }));
+        }
+        
+        // Buscar datos de ventas
+        const venta = (ventasPorDia && Array.isArray(ventasPorDia)) 
+          ? ventasPorDia.find(v => v && v.venta__fecha__date === date) 
+          : null;
+        
+        // Buscar datos de compras
+        const compra = (comprasPorDia && Array.isArray(comprasPorDia)) 
+          ? comprasPorDia.find(c => c && c.compra__fecha__date === date) 
+          : null;
+        
+        ventasData.push(venta && venta.total_cant ? parseFloat(venta.total_cant) || 0 : 0);
+        comprasData.push(compra && compra.total_cant ? parseFloat(compra.total_cant) || 0 : 0);
+      } catch (e) {
+        console.error('Error procesando fecha:', date, e);
+        labels.push(date);
+        ventasData.push(0);
+        comprasData.push(0);
+      }
+    });
+  }
+  
+  const canvas = document.getElementById('graficoComprasVentas');
+  if (!canvas) {
+    console.error('Canvas graficoComprasVentas no encontrado');
     return;
-  } else {
-    document.getElementById('graficoUnificado').style.display = 'block';
-    document.getElementById('mensajeSinDatos').style.display = 'none';
   }
-  window.chartUnificado = new Chart(ctx, {
-    type: tipoGrafico,
+  
+  const ctx = canvas.getContext('2d');
+  if (window.chartComprasVentas) {
+    window.chartComprasVentas.destroy();
+  }
+  
+  window.chartComprasVentas = new Chart(ctx, {
+    type: 'line',
     data: {
       labels: labels,
       datasets: [{
-        label: '',
-        data: data,
-        backgroundColor: backgroundColor,
-        borderColor: borderColor,
-        borderWidth: 2,
-        borderRadius: tipoGrafico === 'bar' ? 8 : 0,
-        maxBarThickness: 32,
-        minBarLength: 2,
-        datalabels: {
-          anchor: tipoGrafico === 'bar' ? 'end' : 'center',
-          align: tipoGrafico === 'bar' ? 'top' : 'center',
-          color: datalabelsColor,
-          font: {
-            weight: 'bold',
-            size: 16
-          }
-        }
+        label: 'Ventas',
+        data: ventasData,
+        borderColor: colors.danger,
+        backgroundColor: colors.danger.replace('0.8', '0.2'),
+        tension: 0.4,
+        fill: true,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        pointBackgroundColor: colors.danger,
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2
+      }, {
+        label: 'Compras',
+        data: comprasData,
+        borderColor: colors.success,
+        backgroundColor: colors.success.replace('0.8', '0.2'),
+        tension: 0.4,
+        fill: true,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        pointBackgroundColor: colors.success,
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2
       }]
     },
     options: {
-      plugins: {
-        legend: { display: tipoGrafico === 'pie' },
-        datalabels: {
-          display: true,
-          formatter: function(value) { return value; }
-        },
-        tooltip: {
-          callbacks: {
-            label: function(context) {
-              const idx = context.dataIndex;
-              const unidades = context.dataset.data[idx];
-              const monto = montos[idx];
-              return [
-                (tipoDato === 'ventas' ? 'Unidades vendidas: ' : 'Unidades compradas: ') + unidades,
-                (tipoDato === 'ventas' ? 'Monto generado: $' : 'Monto gastado: $') + monto.toLocaleString()
-              ];
-            }
-          }
-        },
-        title: {
-          display: false
-        }
-      },
       responsive: true,
       maintainAspectRatio: false,
-      scales: tipoGrafico === 'bar' ? {
-        x: {
-          grid: { display: false },
-          ticks: {
-            color: ejeColor,
-            font: { size: 13, weight: 'bold' },
-            maxRotation: 45,
-            minRotation: 0
+      aspectRatio: 2,
+      plugins: {
+        legend: {
+          display: true,
+          labels: { 
+            color: colors.text,
+            usePointStyle: true
           }
         },
-        y: {
-          beginAtZero: true,
-          suggestedMax: suggestedMax,
-          grid: { color: 'rgba(25, 118, 210, 0.08)' },
-          ticks: {
-            color: ejeColor,
-            font: { size: 14, weight: 'bold' }
-          }
+        tooltip: {
+          mode: 'index',
+          intersect: false
         }
-      } : {},
-    },
-    plugins: [ChartDataLabels]
+      },
+      scales: {
+        x: {
+          ticks: { color: colors.text },
+          grid: { color: colors.grid }
+        },
+        y: {
+          ticks: { color: colors.text },
+          grid: { color: colors.grid },
+          beginAtZero: true
+        }
+      },
+      interaction: {
+        mode: 'nearest',
+        axis: 'x',
+        intersect: false
+      }
+    }
   });
 }
 
-document.getElementById('tipoDatoGrafico').addEventListener('change', function(e) {
-  renderGrafico(e.target.value, document.getElementById('tipoGrafico').value);
-});
-document.getElementById('tipoGrafico').addEventListener('change', function(e) {
-  renderGrafico(document.getElementById('tipoDatoGrafico').value, e.target.value);
-});
+// Gráfico: Top Productos Vendidos
+function renderProductosVendidos() {
+  const colors = getColors();
+  if (!productosVendidos || productosVendidos.length === 0) {
+    return;
+  }
+  const labels = productosVendidos.map(p => p.producto__nombre);
+  const data = productosVendidos.map(p => p.total_vendido);
+  
+  const ctx = document.getElementById('graficoProductosVendidos').getContext('2d');
+  if (window.chartProductosVendidos) window.chartProductosVendidos.destroy();
+  
+  window.chartProductosVendidos = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Cantidad',
+        data: data,
+        backgroundColor: colors.danger,
+        borderColor: colors.danger.replace('0.8', '1'),
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: {
+          ticks: { color: colors.text, maxRotation: 45 },
+          grid: { color: colors.grid }
+        },
+        y: {
+          ticks: { color: colors.text },
+          grid: { color: colors.grid },
+          beginAtZero: true
+        }
+      }
+    }
+  });
+}
 
-// Inicializar
+// Gráfico: Top Productos Comprados
+function renderProductosComprados() {
+  const colors = getColors();
+  if (!productosComprados || productosComprados.length === 0) {
+    return;
+  }
+  const labels = productosComprados.map(p => p.producto__nombre);
+  const data = productosComprados.map(p => p.total_comprado);
+  
+  const ctx = document.getElementById('graficoProductosComprados').getContext('2d');
+  if (window.chartProductosComprados) window.chartProductosComprados.destroy();
+  
+  window.chartProductosComprados = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Cantidad',
+        data: data,
+        backgroundColor: colors.success,
+        borderColor: colors.success.replace('0.8', '1'),
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: {
+          ticks: { color: colors.text, maxRotation: 45 },
+          grid: { color: colors.grid }
+        },
+        y: {
+          ticks: { color: colors.text },
+          grid: { color: colors.grid },
+          beginAtZero: true
+        }
+      }
+    }
+  });
+}
+
+// Gráfico: Categorías Ventas
+function renderCategoriasVentas() {
+  const colors = getColors();
+  if (!categoriasVendidas || categoriasVendidas.length === 0) {
+    return;
+  }
+  const labels = categoriasVendidas.map(c => c.producto__id_categoria__nombre || 'Sin categoría');
+  const data = categoriasVendidas.map(c => c.total_vendido);
+  
+  const ctx = document.getElementById('graficoCategoriasVentas').getContext('2d');
+  if (window.chartCategoriasVentas) window.chartCategoriasVentas.destroy();
+  
+  window.chartCategoriasVentas = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: data,
+        backgroundColor: [
+          colors.danger,
+          colors.warning,
+          colors.primary,
+          colors.success,
+          'rgba(156, 39, 176, 0.8)',
+          'rgba(255, 87, 34, 0.8)'
+        ]
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          labels: { color: colors.text },
+          position: 'bottom'
+        }
+      }
+    }
+  });
+}
+
+// Gráfico: Categorías Compradas
+function renderCategoriasCompradas() {
+  const colors = getColors();
+  if (!categoriasCompradas || categoriasCompradas.length === 0) {
+    return;
+  }
+  const labels = categoriasCompradas.map(c => c.producto__id_categoria__nombre || 'Sin categoría');
+  const data = categoriasCompradas.map(c => c.total_comprado);
+  
+  const ctx = document.getElementById('graficoCategoriasCompradas').getContext('2d');
+  if (window.chartCategoriasCompradas) window.chartCategoriasCompradas.destroy();
+  
+  window.chartCategoriasCompradas = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: data,
+        backgroundColor: [
+          colors.success,
+          colors.primary,
+          colors.warning,
+          colors.danger,
+          'rgba(156, 39, 176, 0.8)',
+          'rgba(255, 87, 34, 0.8)'
+        ]
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          labels: { color: colors.text },
+          position: 'bottom'
+        }
+      }
+    }
+  });
+}
+
+// Inicializar gráficos
 document.addEventListener('DOMContentLoaded', function() {
-  renderGrafico();
+    renderComprasVentas();
+    renderProductosVendidos();
+    renderProductosComprados();
+    renderCategoriasVentas();
+  renderCategoriasCompradas();
+  
+  // Observar cambios de tema
+  const observer = new MutationObserver(function() {
+    renderComprasVentas();
+    renderProductosVendidos();
+    renderProductosComprados();
+    renderCategoriasVentas();
+    renderCategoriasCompradas();
+  });
+  
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme']
+  });
 });
 
-// Función setPeriodo y limpiarFiltros
+// Funciones de período
 function formatDateJS(date) {
-  // Retorna YYYY-MM-DD
   const d = new Date(date);
   const month = '' + (d.getMonth() + 1);
   const day = '' + d.getDate();
@@ -912,6 +941,7 @@ function setPeriodo(tipo) {
   const hoy = new Date();
   let fechaInicio = '';
   let fechaFin = '';
+  
   switch(tipo) {
     case 'hoy':
       fechaInicio = fechaFin = formatDateJS(hoy);
@@ -931,49 +961,21 @@ function setPeriodo(tipo) {
       fechaInicio = formatDateJS(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
       fechaFin = formatDateJS(hoy);
       break;
-    case 'mes_anterior':
-      const mesAnterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
-      fechaInicio = formatDateJS(mesAnterior);
-      // Último día del mes anterior
-      const ultimoDiaMesAnterior = new Date(hoy.getFullYear(), hoy.getMonth(), 0);
-      fechaFin = formatDateJS(ultimoDiaMesAnterior);
-      break;
     case 'año':
       fechaInicio = formatDateJS(new Date(hoy.getFullYear(), 0, 1));
       fechaFin = formatDateJS(hoy);
       break;
   }
+  
   document.getElementById('fecha_inicio').value = fechaInicio;
   document.getElementById('fecha_fin').value = fechaFin;
-  document.getElementById('formFiltrosFechas').submit();
+  document.getElementById('formFiltros').submit();
 }
 
 function limpiarFiltros() {
   document.getElementById('fecha_inicio').value = '';
   document.getElementById('fecha_fin').value = '';
-  document.getElementById('formFiltrosFechas').submit();
+  document.getElementById('formFiltros').submit();
 }
-</script>
-
-{% endblock %}
-
-{% block extra_scripts %}
-{{ block.super }}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  var btn = document.getElementById('mobileMenuToggle');
-  var sidebar = document.getElementById('sidebar');
-  var overlay = document.getElementById('sidebarOverlay');
-  if (btn && sidebar && overlay) {
-    btn.addEventListener('click', function() {
-      sidebar.classList.toggle('mobile-open');
-      overlay.classList.toggle('active');
-    });
-    overlay.addEventListener('click', function() {
-      sidebar.classList.remove('mobile-open');
-      overlay.classList.remove('active');
-    });
-  }
-});
 </script>
 {% endblock %}

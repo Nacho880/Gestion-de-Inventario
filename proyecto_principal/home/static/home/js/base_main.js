@@ -1,14 +1,9 @@
 
 
 $(document).ready(function () {
-  $('.datatable').DataTable({
-    pagingType: 'full_numbers',
-    language: {
-      url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
-    }
-  });
-  // Configuración global para la paginación de DataTables
-  $.fn.DataTable.ext.pager.numbers_length = 5;
+  // DataTables ya no se inicializa automáticamente
+  // El sistema unificado maneja las tablas principales
+  // Solo se usa DataTables en tablas específicas como categoria_producto y proveedor_producto
 
   // --- Código para menú móvil ---
   $('#mobileMenuToggle').on('click', function () {

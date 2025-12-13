@@ -18,8 +18,9 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph
 from reportlab.lib.styles import getSampleStyleSheet
-from datetime import datetime
+from datetime import datetime, time
 from django.db import models
+from django.utils import timezone
 from usuario.models import Usuario
 from reportlab.lib.units import mm
 from django.urls import reverse
@@ -42,7 +43,7 @@ def save_cart(request, cart):
 def clear_cart(request):
     if 'carrito_venta' in request.session:
         del request.session['carrito_venta']
-        request.session.modified = True
+    request.session.modified = True
 
 def get_producto_or_none(producto_id):
     try:
@@ -56,17 +57,28 @@ def ventas(request):
     orden = request.GET.get('orden', 'desc')
     fecha_inicio = request.GET.get('fecha_inicio')
     fecha_fin = request.GET.get('fecha_fin')
-    producto_nombre = request.GET.get('producto', '').strip()
+    search_query = request.GET.get('search', '').strip()
+    filter_estados = request.GET.getlist('filter_estado')
 
     ventas_qs = Venta.objects.filter(eliminado=False)
     if fecha_inicio:
-        ventas_qs = ventas_qs.filter(fecha__date__gte=parse_date(fecha_inicio))
+        fecha_inicio_parsed = parse_date(fecha_inicio)
+        if fecha_inicio_parsed:
+            # Incluir desde el inicio del día
+            fecha_inicio_datetime = timezone.make_aware(datetime.combine(fecha_inicio_parsed, time.min))
+            ventas_qs = ventas_qs.filter(fecha__gte=fecha_inicio_datetime)
     if fecha_fin:
-        ventas_qs = ventas_qs.filter(fecha__date__lte=parse_date(fecha_fin))
-    if producto_nombre:
+        fecha_fin_parsed = parse_date(fecha_fin)
+        if fecha_fin_parsed:
+            # Incluir hasta el final del día
+            fecha_fin_datetime = timezone.make_aware(datetime.combine(fecha_fin_parsed, time.max))
+            ventas_qs = ventas_qs.filter(fecha__lte=fecha_fin_datetime)
+    if filter_estados:
+        ventas_qs = ventas_qs.filter(estado__in=filter_estados)
+    if search_query:
+        # Buscar por nombre de producto en los detalles de venta
         ventas_qs = ventas_qs.filter(
-            Q(detalles__producto__nombre__icontains=producto_nombre) |
-            Q(detalles__producto__codigo__codigo__icontains=producto_nombre)
+            Q(detalles__producto__nombre__icontains=search_query)
         ).distinct()
 
     if orden == 'asc':
@@ -91,10 +103,12 @@ def ventas(request):
     for item in carrito:
         try:
             producto = Producto.objects.get(id_producto=item['producto_id'])
-            subtotal = producto.precio_unitario * item['cantidad']
+            precio = item.get('precio', producto.precio_unitario)
+            subtotal = Decimal(str(precio)) * item['cantidad']
             productos_carrito.append({
                 'producto': producto,
                 'cantidad': item['cantidad'],
+                'precio': float(precio),
                 'subtotal': float(subtotal)
             })
             total_carrito += subtotal
@@ -106,13 +120,24 @@ def ventas(request):
 
     ventas_con_detalles = []
     for venta in lista_ventas:
+        # Actualizar el estado de la venta antes de mostrarla
+        venta.actualizar_estado()
+        # Precargar reembolsos para evitar consultas N+1
+        list(venta.reembolsos.all())
         detalles = []
         total_venta = Decimal('0.00')
-        for d in venta.detalles.select_related('producto').filter(cantidad__gt=0):
-            subtotal = d.cantidad * d.precio_unitario
+        
+        # Mostrar todos los detalles con la cantidad actual (igual que en editar_venta)
+        # Incluir detalles incluso si cantidad es 0 (para ventas completamente reembolsadas)
+        for d in venta.detalles.select_related('producto').all():
+            # Mostrar la cantidad actual del detalle directamente (puede ser 0 si está completamente reembolsado)
+            cantidad_mostrar = d.cantidad
+            
+            # Mostrar siempre el detalle, incluso si cantidad_mostrar es 0
+            subtotal = cantidad_mostrar * d.precio_unitario
             detalles.append({
                 'producto': d.producto,
-                'cantidad': d.cantidad,
+                'cantidad': cantidad_mostrar,
                 'precio_unitario': float(d.precio_unitario),
                 'subtotal': float(subtotal),
             })
@@ -127,6 +152,9 @@ def ventas(request):
     paginator = Paginator(ventas_con_detalles, mostrar)
     page_obj = paginator.get_page(page_number)
 
+    # Calcular total de ventas filtradas
+    total_ventas = ventas_qs.aggregate(total=models.Sum('total_venta'))['total'] or 0
+
     context = {
         'ventas': lista_ventas,
         'ventas_con_detalles': page_obj.object_list,
@@ -139,7 +167,14 @@ def ventas(request):
         'categorias': categorias,
         'mostrar': mostrar,
         'orden': orden,
+        'filter_estados': filter_estados,
+        'total_ventas': total_ventas,
     }
+    
+    # Si es una petición AJAX, devolver solo el contenido de la tabla
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return render(request, 'venta/partials/table_content.html', context)
+    
     return render(request, 'venta/ventas.html', context)
 
 @require_POST
@@ -194,6 +229,7 @@ def agregar_a_carrito(request):
             else:
                 messages.error(request, 'Stock insuficiente para el producto.')
                 return redirect('ventas')
+        # Obtener el carrito actual
         carrito = get_cart(request)
         # Buscar si el producto ya está en el carrito
         producto_en_carrito = False
@@ -205,7 +241,11 @@ def agregar_a_carrito(request):
                 break
         # Si no existe, agregarlo
         if not producto_en_carrito:
-            carrito.append({'producto_id': producto.id_producto, 'cantidad': cantidad})
+            carrito.append({
+                'producto_id': producto.id_producto, 
+                'cantidad': cantidad,
+                'precio': float(producto.precio_unitario)
+            })
         save_cart(request, carrito)
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return JsonResponse({
@@ -214,6 +254,58 @@ def agregar_a_carrito(request):
             })
         else:
             messages.success(request, f'{producto.nombre} agregado al carrito.')
+            return redirect('ventas')
+    return redirect('ventas')
+
+@require_POST
+def editar_carrito_precio(request, producto_id):
+    if request.method == 'POST':
+        try:
+            nuevo_precio = float(request.POST.get('precio', 0))
+            print(f"DEBUG - Editando precio carrito venta: producto_id={producto_id}, nuevo_precio={nuevo_precio}")
+        except (TypeError, ValueError):
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Precio inválido.'
+                })
+            messages.error(request, 'Precio inválido.')
+            return redirect('ventas')
+        if nuevo_precio < 0:
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'success': False,
+                    'message': 'El precio debe ser mayor o igual a cero.'
+                })
+            messages.error(request, 'El precio debe ser mayor o igual a cero.')
+            return redirect('ventas')
+        producto = get_producto_or_none(producto_id)
+        if not producto:
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Producto no encontrado.'
+                })
+            messages.error(request, 'Producto no encontrado.')
+            return redirect('ventas')
+        
+        carrito = get_cart(request)
+        print(f"DEBUG - Carrito antes de editar precio: {carrito}")
+        for item in carrito:
+            if str(item['producto_id']) == str(producto_id):
+                item['precio'] = nuevo_precio
+                print(f"DEBUG - Precio actualizado para producto {producto_id}: {nuevo_precio}")
+                break
+        save_cart(request, carrito)
+        print(f"DEBUG - Carrito después de editar precio: {get_cart(request)}")
+        
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'success': True,
+                'message': 'Precio editado correctamente en el carrito.'
+            })
+        else:
+            messages.success(request, 'Precio editado correctamente en el carrito.')
             return redirect('ventas')
     return redirect('ventas')
 
@@ -275,6 +367,11 @@ def editar_carrito(request, producto_id):
         for item in carrito:
             if str(item['producto_id']) == str(producto_id):
                 item['cantidad'] = nueva_cantidad
+                # Mantener el precio si existe, sino usar el precio del producto
+                if 'precio' not in item:
+                    producto = get_producto_or_none(producto_id)
+                    if producto:
+                        item['precio'] = float(producto.precio_unitario)
                 print(f"DEBUG - Cantidad actualizada para producto {producto_id}: {nueva_cantidad}")
                 break
         save_cart(request, carrito)
@@ -321,18 +418,31 @@ def finalizar_venta(request):
             for item in carrito:
                 print(f"DEBUG - Procesando item del carrito: {item}")
                 producto = Producto.objects.get(id_producto=item['producto_id'])
-                print(f"DEBUG - Creando detalle: {producto.nombre}, cantidad: {item['cantidad']}")
+                precio = Decimal(str(item.get('precio', producto.precio_unitario)))
+                
+                # Verificar stock antes de crear el detalle
+                cantidad = item['cantidad']
+                if producto.stock_actual < cantidad:
+                    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                        return JsonResponse({
+                            'success': False,
+                            'message': f'Stock insuficiente para {producto.nombre}. Stock disponible: {producto.stock_actual}, necesario: {cantidad}'
+                        })
+                    messages.error(request, f'Stock insuficiente para {producto.nombre}. Stock disponible: {producto.stock_actual}, necesario: {cantidad}')
+                    return redirect('ventas')
+                
+                print(f"DEBUG - Creando detalle: {producto.nombre}, cantidad: {cantidad}, precio: {precio}")
                 detalle = DetalleVenta.objects.create(
                     venta=venta,
                     producto=producto,
-                    cantidad=item['cantidad'],
-                    precio_unitario=producto.precio_unitario,
-                    subtotal=producto.precio_unitario * item['cantidad'],
+                    cantidad=cantidad,
+                    precio_unitario=precio,
+                    subtotal=precio * cantidad,
                     estado='ACTIVO'
                 )
                 total_venta += detalle.subtotal
-                # Actualizar stock
-                producto.stock_actual -= item['cantidad']
+                # Restar stock inmediatamente al crear la venta
+                producto.stock_actual -= cantidad
                 producto.save()
             venta.total_venta = total_venta
             venta.asignar_numero_venta()
@@ -386,7 +496,7 @@ def eliminar_venta(request, id):
         try:
             venta = get_object_or_404(Venta, id_venta=id)
             with transaction.atomic():
-                # Devolver el stock de los productos antes de eliminar
+                # Devolver el stock porque ya se restó al crear la venta
                 for detalle in venta.detalles.all():
                     producto = detalle.producto
                     producto.stock_actual += detalle.cantidad
@@ -428,9 +538,15 @@ def restaurar_venta(request, id):
                 # Restaurar la venta
                 venta.restore()
 
-                # Restar el stock de los productos nuevamente
+                # Restar el stock porque se devolvió cuando se eliminó la venta
                 for detalle in venta.detalles.all():
                     producto = detalle.producto
+                    # Verificar stock disponible
+                    if producto.stock_actual < detalle.cantidad:
+                        return JsonResponse({
+                            'success': False,
+                            'message': f'Stock insuficiente para {producto.nombre}. Stock disponible: {producto.stock_actual}, necesario: {detalle.cantidad}'
+                        })
                     producto.stock_actual -= detalle.cantidad
                     producto.save()
 
@@ -513,7 +629,7 @@ def editar_venta(request, id):
                     cantidad_reembolso = cantidad_original - nueva_cantidad
 
                     if cantidad_reembolso > 0:  # Hay reembolso
-                        # Actualizar stock
+                        # Devolver stock porque ya se restó al crear la venta
                         detalle.producto.stock_actual += cantidad_reembolso
                         detalle.producto.save()
                         # Calcular monto reembolsado
@@ -535,10 +651,10 @@ def editar_venta(request, id):
 
                     elif nueva_cantidad > cantidad_original:  # Aumentar cantidad
                         diferencia_agregar = nueva_cantidad - cantidad_original
+                        # Restar stock porque ya se restó al crear la venta
                         if detalle.producto.stock_actual < diferencia_agregar:
                             messages.error(request, f'Stock insuficiente para {detalle.producto.nombre}. Stock disponible: {detalle.producto.stock_actual}, necesitas: {diferencia_agregar}')
                             return redirect('ventas')
-                        # Actualizar stock
                         detalle.producto.stock_actual -= diferencia_agregar
                         detalle.producto.save()
                         # Actualizar detalle
@@ -578,6 +694,8 @@ def editar_venta(request, id):
                             cantidad=item['cantidad'],
                             monto=item['monto']
                         )
+                        # Debug: verificar que se creó correctamente
+                        # print(f"ReembolsoDetalle creado: venta={reembolso.venta.id_venta}, producto={item['producto'].id_producto}, cantidad={item['cantidad']}")
 
                 # Actualizar observaciones de la venta
                 venta.observaciones = request.POST.get('observaciones', '')
@@ -613,7 +731,7 @@ def editar_venta(request, id):
                     messages.success(request, 'Observaciones actualizadas correctamente.')
                 else:
                     messages.info(request, 'No se realizaron cambios en la venta.')
-            return redirect('ventas')
+            return redirect(reverse('ventas') + '?actualizado=1')
     return render(request, 'venta/editar_venta.html', {
         'venta': venta,
         'detalles': detalles,
@@ -639,7 +757,7 @@ def editar_venta_ajax(request, id):
             stock_disponible = producto.stock_actual + detalle.cantidad
             if nueva_cantidad > stock_disponible:
                 return JsonResponse({'success': False, 'error': f'Stock insuficiente para {producto.nombre}.'})
-        # Actualizar detalles y stock
+        # Actualizar detalles y stock (el stock ya se restó al crear la venta)
         for idx, detalle in enumerate(detalles):
             nueva_cantidad = int(cantidades[idx])
             producto = detalle.producto
@@ -683,462 +801,6 @@ def autocomplete_productos(request):
             })
         return JsonResponse({'results': results})
 
-    # Primero buscar coincidencia exacta por nombre o código
-    producto_exacto = productos.filter(
-        Q(nombre__iexact=query) |
-        Q(codigo__codigo__iexact=query)
-    ).first()
-
-    if producto_exacto:
-        # Si hay coincidencia exacta, retornar solo ese producto
-        codigo = producto_exacto.codigo_set.first()
-        return JsonResponse({
-            'results': [{
-                'id': producto_exacto.id_producto,
-                'nombre': producto_exacto.nombre,
-                'codigo': codigo.codigo if codigo else '',
-                'precio_venta': float(producto_exacto.precio_unitario),
-                'stock': producto_exacto.stock_actual,
-                'categoria': producto_exacto.id_categoria.nombre if producto_exacto.id_categoria else None
-            }]
-        })
-
-    # Si no hay coincidencia exacta, buscar coincidencias parciales
-    productos = productos.filter(
-        Q(nombre__icontains=query) |
-        Q(codigo__codigo__icontains=query)
-    ).distinct()
-
-    if categoria_id:
-        productos = productos.filter(id_categoria_id=categoria_id)
-
-    # Limitar a 5 resultados y ordenar por nombre
-    productos = productos.order_by('nombre')[:5]
-
-    results = []
-    for p in productos:
-        codigo = p.codigo_set.first()
-        results.append({
-            'id': p.id_producto,
-            'nombre': p.nombre,
-            'codigo': codigo.codigo if codigo else '',
-            'precio_venta': float(p.precio_unitario),
-            'stock': p.stock_actual,
-            'categoria': p.id_categoria.nombre if p.id_categoria else None
-        })
-
-    return JsonResponse({'results': results})
-
-def listar_reembolsos(request):
-    reembolsos = Reembolso.objects.select_related('venta', 'usuario').prefetch_related('detalles__producto').order_by('-fecha_hora')
-    # Filtros opcionales
-    fecha_inicio = request.GET.get('fecha_inicio')
-    fecha_fin = request.GET.get('fecha_fin')
-    venta_numero = request.GET.get('venta')
-
-    if fecha_inicio:
-        reembolsos = reembolsos.filter(fecha_hora__date__gte=fecha_inicio)
-    if fecha_fin:
-        reembolsos = reembolsos.filter(fecha_hora__date__lte=fecha_fin)
-    if venta_numero and venta_numero not in ('', None, 'None'):
-        try:
-            venta_numero_int = int(venta_numero)
-            reembolsos = reembolsos.filter(venta__numero_venta=venta_numero_int)
-        except ValueError:
-            pass
-
-    total_reembolsado = reembolsos.aggregate(total=models.Sum('total_devuelto'))['total'] or 0
-
-    return render(request, 'venta/lista_reembolsos.html', {
-        'reembolsos': reembolsos,
-        'total_reembolsado': total_reembolsado,
-        'filtros': {
-            'fecha_inicio': fecha_inicio,
-            'fecha_fin': fecha_fin,
-            'venta_id': venta_numero,
-        }
-    })
-
-def exportar_reembolsos_excel(request):
-    # Obtener los mismos filtros que en listar_reembolsos
-    reembolsos = Reembolso.objects.select_related('venta', 'usuario').prefetch_related('detalles__producto').order_by('-fecha_hora')
-    fecha_inicio = request.GET.get('fecha_inicio')
-    fecha_fin = request.GET.get('fecha_fin')
-    venta_numero = request.GET.get('venta')
-
-    if fecha_inicio:
-        reembolsos = reembolsos.filter(fecha_hora__date__gte=fecha_inicio)
-    if fecha_fin:
-        reembolsos = reembolsos.filter(fecha_hora__date__lte=fecha_fin)
-    if venta_numero and venta_numero not in ('', None, 'None'):
-        try:
-            venta_numero_int = int(venta_numero)
-            reembolsos = reembolsos.filter(venta__numero_venta=venta_numero_int)
-        except ValueError:
-            pass
-
-    # Crear el archivo Excel
-    output = BytesIO()
-    workbook = xlsxwriter.Workbook(output)
-    worksheet = workbook.add_worksheet()
-
-    # Formatos
-    header_format = workbook.add_format({
-        'bold': True,
-        'bg_color': '#D9E1F2',
-        'border': 1
-    })
-    money_format = workbook.add_format({
-        'num_format': '$#,##0',
-        'border': 1
-    })
-    date_format = workbook.add_format({
-        'num_format': 'yyyy-mm-dd hh:mm',
-        'border': 1
-    })
-    border_format = workbook.add_format({'border': 1})
-
-    # Escribir encabezados
-    headers = ['Fecha', 'ID Venta', 'ID Reembolso', 'Productos', 'Cantidad', 'Total Devuelto', 'Usuario', 'Observaciones']
-    for col, header in enumerate(headers):
-        worksheet.write(0, col, header, header_format)
-
-    # Escribir datos
-    row = 1
-    for reembolso in reembolsos:
-        for detalle in reembolso.detalles.all():
-            worksheet.write(row, 0, reembolso.fecha_hora, date_format)
-            numero_venta = reembolso.venta.numero_venta if reembolso.venta.numero_venta else reembolso.venta.id_venta
-            numero_reembolso = reembolso.numero_reembolso if reembolso.numero_reembolso else reembolso.id_reembolso
-            worksheet.write(row, 1, numero_venta, border_format)
-            worksheet.write(row, 2, numero_reembolso, border_format)
-            worksheet.write(row, 3, detalle.producto.nombre, border_format)
-            worksheet.write(row, 4, detalle.cantidad, border_format)
-            worksheet.write(row, 5, float(detalle.monto), money_format)
-            worksheet.write(row, 6, reembolso.usuario.nombre_usuario if reembolso.usuario else '', border_format)
-            worksheet.write(row, 7, reembolso.observaciones or '', border_format)
-            row += 1
-
-    # Ajustar ancho de columnas
-    worksheet.set_column('A:A', 20)
-    worksheet.set_column('B:B', 10)
-    worksheet.set_column('C:C', 12)
-    worksheet.set_column('D:D', 30)
-    worksheet.set_column('E:E', 10)
-    worksheet.set_column('F:F', 15)
-    worksheet.set_column('G:G', 15)
-    worksheet.set_column('H:H', 40)
-
-    # Escribir total
-    total = reembolsos.aggregate(total=models.Sum('total_devuelto'))['total'] or 0
-    worksheet.write(row, 4, 'Total:', header_format)
-    worksheet.write(row, 5, float(total), money_format)
-
-    workbook.close()
-    output.seek(0)
-
-    # Preparar la respuesta
-    response = HttpResponse(
-        output.read(),
-        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    )
-    response['Content-Disposition'] = f'attachment; filename=reembolsos_{datetime.now().strftime("%Y%m%d_%H%M")}.xlsx'
-    return response
-
-def exportar_reembolsos_pdf(request):
-    # Obtener los mismos filtros que en listar_reembolsos
-    reembolsos = Reembolso.objects.select_related('venta', 'usuario').prefetch_related('detalles__producto').order_by('-fecha_hora')
-    fecha_inicio = request.GET.get('fecha_inicio')
-    fecha_fin = request.GET.get('fecha_fin')
-    venta_numero = request.GET.get('venta')
-
-    if fecha_inicio:
-        reembolsos = reembolsos.filter(fecha_hora__date__gte=fecha_inicio)
-    if fecha_fin:
-        reembolsos = reembolsos.filter(fecha_hora__date__lte=fecha_fin)
-    if venta_numero and venta_numero not in ('', None, 'None'):
-        try:
-            venta_numero_int = int(venta_numero)
-            reembolsos = reembolsos.filter(venta__numero_venta=venta_numero_int)
-        except ValueError:
-            pass
-
-    # Crear el PDF
-    buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter)
-    elements = []
-    styles = getSampleStyleSheet()
-
-    # Título
-    elements.append(Paragraph("Reporte de Reembolsos", styles['Title']))
-    elements.append(Paragraph(f"Generado el {datetime.now().strftime('%Y-%m-%d %H:%M')}", styles['Normal']))
-    elements.append(Paragraph("<br/><br/>", styles['Normal']))
-
-    # Datos de la tabla
-    data = [['Fecha', 'ID Venta', 'ID Reembolso', 'Producto', 'Cantidad', 'Total', 'Usuario', 'Observaciones']]
-    for reembolso in reembolsos:
-        for detalle in reembolso.detalles.all():
-            data.append([
-                reembolso.fecha_hora.strftime('%Y-%m-%d %H:%M'),
-                str(reembolso.venta.numero_venta if reembolso.venta.numero_venta else reembolso.venta.id_venta),
-                str(reembolso.numero_reembolso if reembolso.numero_reembolso else reembolso.id_reembolso),
-                detalle.producto.nombre,
-                str(detalle.cantidad),
-                f"${detalle.monto:,.0f}",
-                reembolso.usuario.nombre_usuario if reembolso.usuario else '',
-                reembolso.observaciones or ''
-            ])
-
-    # Crear la tabla
-    table = Table(data)
-    table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
-        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
-        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-        ('FONTSIZE', (0, 0), (-1, 0), 12),
-        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-        ('BACKGROUND', (0, 1), (-1, -1), colors.white),
-        ('TEXTCOLOR', (0, 1), (-1, -1), colors.black),
-        ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
-        ('FONTSIZE', (0, 1), (-1, -1), 10),
-        ('GRID', (0, 0), (-1, -1), 1, colors.black),
-        ('ALIGN', (3, 1), (4, -1), 'RIGHT'),
-    ]))
-    elements.append(table)
-
-    # Total
-    total = reembolsos.aggregate(total=models.Sum('total_devuelto'))['total'] or 0
-    elements.append(Paragraph(f"<br/>Total Reembolsado: ${total:,.0f}", styles['Heading2']))
-
-    # Generar PDF
-    doc.build(elements)
-    buffer.seek(0)
-
-    # Preparar la respuesta
-    response = HttpResponse(buffer.read(), content_type='application/pdf')
-    response['Content-Disposition'] = f'attachment; filename=reembolsos_{datetime.now().strftime("%Y%m%d_%H%M")}.pdf'
-    return response
-
-@require_POST
-def eliminar_reembolso(request, id_reembolso):
-    try:
-        reembolso = get_object_or_404(Reembolso, id_reembolso=id_reembolso)
-
-        with transaction.atomic():
-            # Obtener la venta asociada
-            venta = reembolso.venta
-
-            # Asegurar que la venta tenga un número de venta asignado
-            if not venta.numero_venta:
-                venta.asignar_numero_venta()
-
-            # Guardar datos del reembolso antes de eliminar para poder restaurarlo
-            reembolso_data = {
-                'id_reembolso': reembolso.id_reembolso,
-                'numero_reembolso': reembolso.numero_reembolso,
-                'fecha_hora': reembolso.fecha_hora.isoformat(),
-                'total_devuelto': float(reembolso.total_devuelto),
-                'observaciones': reembolso.observaciones,
-                'venta_id': venta.id_venta,
-                'usuario_id': reembolso.usuario.id_usuario if reembolso.usuario else None,
-                'detalles': []
-            }
-
-            # Guardar detalles del reembolso
-            for detalle_reembolso in reembolso.detalles.all():
-                reembolso_data['detalles'].append({
-                    'producto_id': detalle_reembolso.producto.id_producto,
-                    'cantidad': detalle_reembolso.cantidad,
-                    'monto': float(detalle_reembolso.monto)
-                })
-
-            # Devolver las cantidades reembolsadas a la venta original
-            for detalle_reembolso in reembolso.detalles.all():
-                producto = detalle_reembolso.producto
-                cantidad_reembolsada = detalle_reembolso.cantidad
-
-                # Buscar el detalle de venta correspondiente
-                try:
-                    detalle_venta = venta.detalles.get(producto=producto)
-                    # Aumentar la cantidad en la venta original
-                    detalle_venta.cantidad += cantidad_reembolsada
-                    detalle_venta.subtotal = detalle_venta.cantidad * detalle_venta.precio_unitario
-                    detalle_venta.save()
-
-                    # Actualizar el estado del detalle de venta
-                    detalle_venta.actualizar_estado()
-
-                    # Reducir el stock (porque se devuelve a la venta)
-                    producto.stock_actual -= cantidad_reembolsada
-                    producto.save()
-
-                except DetalleVenta.DoesNotExist:
-                    # Si no existe el detalle de venta, crear uno nuevo
-                    DetalleVenta.objects.create(
-                        venta=venta,
-                        producto=producto,
-                        cantidad=cantidad_reembolsada,
-                        precio_unitario=producto.precio_unitario,
-                        subtotal=cantidad_reembolsada * producto.precio_unitario
-                    )
-
-                    # Reducir el stock
-                    producto.stock_actual -= cantidad_reembolsada
-                    producto.save()
-
-            # Guardar el número de reembolso antes de eliminar
-            numero_reembolso_mostrar = reembolso.numero_reembolso if reembolso.numero_reembolso else reembolso.id_reembolso
-
-            # Eliminar el reembolso
-            reembolso.delete()
-
-            # Actualizar el total de la venta
-            venta.actualizar_total()
-
-            # Forzar la actualización del estado de la venta
-            venta.actualizar_estado()
-
-            # Recargar la venta para obtener el estado actualizado
-            venta.refresh_from_db()
-
-            # Guardar datos en sessionStorage para poder restaurar
-            request.session['reembolso_eliminado'] = reembolso_data
-
-            # Usar el número de venta actual en el mensaje
-            numero_venta_mostrar = venta.numero_venta if venta.numero_venta else venta.id_venta
-
-            return JsonResponse({
-                'success': True,
-                'message': f'Reembolso #{numero_reembolso_mostrar} cancelado correctamente. Las cantidades han sido devueltas a la venta #{numero_venta_mostrar}.',
-                'reembolso_id': id_reembolso,
-                'venta_estado': venta.estado,
-                'venta_id': venta.id_venta
-            })
-
-    except Exception as e:
-        return JsonResponse({
-            'success': False,
-            'message': f'Error al cancelar el reembolso: {str(e)}'
-        })
-
-    return JsonResponse({
-        'success': False,
-        'message': 'Método no permitido.'
-    })
-
-@require_POST
-def restaurar_reembolso(request, id_reembolso):
-    try:
-        # Obtener datos del reembolso eliminado de la sesión
-        reembolso_data = request.session.get('reembolso_eliminado')
-        if not reembolso_data:
-            return JsonResponse({
-                'success': False,
-                'message': 'No se encontraron datos del reembolso para restaurar.'
-            })
-
-        with transaction.atomic():
-            # Obtener la venta
-            venta = get_object_or_404(Venta, id_venta=reembolso_data['venta_id'])
-
-            # Obtener el usuario
-            usuario = None
-            if reembolso_data['usuario_id']:
-                usuario = get_object_or_404(Usuario, id_usuario=reembolso_data['usuario_id'])
-
-            # Crear el reembolso
-            reembolso = Reembolso.objects.create(
-                numero_reembolso=reembolso_data['numero_reembolso'],
-                fecha_hora=reembolso_data['fecha_hora'],
-                total_devuelto=reembolso_data['total_devuelto'],
-                observaciones=reembolso_data['observaciones'],
-                venta=venta,
-                usuario=usuario
-            )
-
-            # Crear los detalles del reembolso
-            for detalle_data in reembolso_data['detalles']:
-                producto = get_object_or_404(Producto, id_producto=detalle_data['producto_id'])
-                ReembolsoDetalle.objects.create(
-                    reembolso=reembolso,
-                    producto=producto,
-                    cantidad=detalle_data['cantidad'],
-                    monto=detalle_data['monto']
-                )
-
-                # Buscar el detalle de venta correspondiente
-                try:
-                    detalle_venta = venta.detalles.get(producto=producto)
-                    # Reducir la cantidad en la venta original
-                    detalle_venta.cantidad -= detalle_data['cantidad']
-                    detalle_venta.subtotal = detalle_venta.cantidad * detalle_venta.precio_unitario
-                    detalle_venta.save()
-
-                    # Actualizar el estado del detalle de venta
-                    detalle_venta.actualizar_estado()
-
-                    # Aumentar el stock (porque se quita de la venta)
-                    producto.stock_actual += detalle_data['cantidad']
-                    producto.save()
-
-                except DetalleVenta.DoesNotExist:
-                    # Si no existe el detalle de venta, no hacer nada
-                    pass
-
-            # Actualizar el total de la venta
-            venta.actualizar_total()
-
-            # Forzar la actualización del estado de la venta
-            venta.actualizar_estado()
-
-            # Recargar la venta para obtener el estado actualizado
-            venta.refresh_from_db()
-
-            # Limpiar datos de la sesión
-            del request.session['reembolso_eliminado']
-
-            numero_reembolso_mostrar = reembolso.numero_reembolso if reembolso.numero_reembolso else reembolso.id_reembolso
-
-            # Obtener datos del reembolso restaurado para actualizar la tabla
-            reembolso_data = {
-                'id_reembolso': reembolso.id_reembolso,
-                'numero_reembolso': numero_reembolso_mostrar,
-                'fecha_hora': reembolso.fecha_hora.strftime('%d/%m/%Y %H:%M'),
-                'total_devuelto': float(reembolso.total_devuelto),
-                'observaciones': reembolso.observaciones or '',
-                'usuario_nombre': reembolso.usuario.nombre_usuario if reembolso.usuario else 'Sin usuario',
-                'venta_id': venta.id_venta,
-                'venta_numero': venta.numero_venta if venta.numero_venta else venta.id_venta,
-                'detalles': []
-            }
-
-            # Obtener detalles del reembolso
-            for detalle in reembolso.detalles.all():
-                reembolso_data['detalles'].append({
-                    'producto_nombre': detalle.producto.nombre,
-                    'cantidad': detalle.cantidad,
-                    'precio_unitario': float(detalle.producto.precio_unitario),
-                    'monto': float(detalle.monto)
-                })
-
-            return JsonResponse({
-                'success': True,
-                'message': f'Reembolso #{numero_reembolso_mostrar} restaurado correctamente.',
-                'reembolso_data': reembolso_data,
-                'venta_estado': venta.estado
-            })
-
-    except Exception as e:
-        return JsonResponse({
-            'success': False,
-            'message': f'Error al restaurar el reembolso: {str(e)}'
-        })
-
-    return JsonResponse({
-        'success': False,
-        'message': 'Método no permitido.'
-    })
 
 @require_GET
 def obtener_estado_venta(request, id_venta):
@@ -1178,10 +840,10 @@ def obtener_estado_venta(request, id_venta):
 def boleta_venta(request, id_venta):
     # Leer configuración desde la base de datos
     config = ConfiguracionBoleta.objects.first()
-    FERRETERIA_NOMBRE = config.nombre if config else "Ferretería El Ingeniero"
-    FERRETERIA_DIRECCION = config.direccion if config else "Av. Principal 123, Ciudad"
-    FERRETERIA_FONO = config.fono if config else "Fono: +56 9 1234 5678"
-    FERRETERIA_RUT = config.rut if config else "RUT: 12.345.678-9"
+    NEGOCIO_NOMBRE = config.nombre if config and config.nombre else ""
+    NEGOCIO_DIRECCION = config.direccion if config and config.direccion else ""
+    NEGOCIO_FONO = config.fono if config and config.fono else ""
+    NEGOCIO_RUT = config.rut if config and config.rut else ""
     LOGO_PATH = config.logo.path if config and config.logo else None
 
     venta = get_object_or_404(Venta, id_venta=id_venta)
@@ -1195,50 +857,46 @@ def boleta_venta(request, id_venta):
     numero_venta_mostrar = venta.numero_venta if venta.numero_venta else venta.id_venta
     nro_boleta = str(numero_venta_mostrar).zfill(6)
 
-    correo = config.correo if config else ""
-    sitio_web = config.sitio_web if config else ""
-    mensaje_pie = config.mensaje_pie if config else "¡Gracias por su compra!"
+    correo = config.correo if config and config.correo else ""
+    sitio_web = config.sitio_web if config and config.sitio_web else ""
+    mensaje_pie = config.mensaje_pie if config and config.mensaje_pie else ""
 
     from io import BytesIO
     buffer = BytesIO()
     p = canvas.Canvas(buffer, pagesize=letter)
     width, height = letter
-    y = height - 40
-
-    # Logo (si existe)
-    if LOGO_PATH:
-        try:
-            from reportlab.lib.utils import ImageReader
-            logo = ImageReader(LOGO_PATH)
-            logo_width, logo_height = logo.getSize()
-            max_logo_height = 50
-            scale = max_logo_height / logo_height if logo_height > max_logo_height else 1
-            display_width = logo_width * scale
-            display_height = logo_height * scale
-            x = (width - display_width) / 2
-            p.drawImage(logo, x, y - display_height, width=display_width, height=display_height, mask='auto')
-            y -= display_height + 25  # Más espacio después del logo
-        except Exception as e:
-            y -= 25
-
-    # Encabezado
-    p.setFont("Helvetica-Bold", 16)
-    p.drawCentredString(width/2, y, FERRETERIA_NOMBRE)
-    y -= 25
-    p.setFont("Helvetica", 10)
-    p.drawCentredString(width/2, y, FERRETERIA_DIRECCION)
-    y -= 15
-    p.drawCentredString(width/2, y, FERRETERIA_FONO)
-    y -= 15
-    p.drawCentredString(width/2, y, FERRETERIA_RUT)
-    y -= 13
-    if correo:
-        p.drawCentredString(width/2, y, correo)
-        y -= 13
-    if sitio_web:
-        p.drawCentredString(width/2, y, sitio_web)
-        y -= 13
-    y -= 10
+    
+    # Función auxiliar para dibujar el logo como fondo/watermark
+    def dibujar_logo_fondo():
+        if LOGO_PATH:
+            try:
+                from reportlab.lib.utils import ImageReader
+                logo = ImageReader(LOGO_PATH)
+                logo_width, logo_height = logo.getSize()
+                # Hacer el logo más grande como fondo (aproximadamente 60% del ancho de la página)
+                max_logo_width = width * 0.6
+                scale = max_logo_width / logo_width if logo_width > 0 else 1
+                display_width = logo_width * scale
+                display_height = logo_height * scale
+                x = (width - display_width) / 2
+                y_logo = (height - display_height) / 2  # Centrar verticalmente
+                
+                # Guardar el estado actual para aplicar transparencia
+                p.saveState()
+                # Aplicar transparencia al logo (0.15 = 15% de opacidad, muy sutil)
+                p.setFillAlpha(0.15)
+                # Dibujar el logo como fondo
+                p.drawImage(logo, x, y_logo, width=display_width, height=display_height, mask='auto')
+                # Restaurar el estado (sin transparencia para el resto del contenido)
+                p.restoreState()
+            except Exception as e:
+                pass  # Si hay error con el logo, continuar sin él
+    
+    # Dibujar logo como fondo en la primera página
+    dibujar_logo_fondo()
+    
+    # No mostrar texto del encabezado, solo el logo como fondo
+    y = height - 40  # Empezar desde arriba para el contenido
     # Fecha y boleta
     p.setFont("Helvetica-Bold", 12)
     p.drawString(40, y, f"Fecha: {fecha}")
@@ -1269,6 +927,8 @@ def boleta_venta(request, id_venta):
             continue
         if y < 80:
             p.showPage()
+            # Dibujar logo como fondo en cada nueva página
+            dibujar_logo_fondo()
             y = height - 40
         p.drawString(x_producto, y, str(det.producto.nombre))
         p.drawRightString(x_cant + 40, y, str(det.cantidad))
@@ -1300,36 +960,6 @@ def boleta_venta(request, id_venta):
     buffer.seek(0)
     return FileResponse(buffer, as_attachment=False, filename=f'boleta_venta_{numero_venta_mostrar}.pdf', content_type='application/pdf')
 
-@require_http_methods(["GET", "POST"])
-def configurar_boleta(request):
-    config = ConfiguracionBoleta.objects.first()
-    if request.method == "POST":
-        nombre = request.POST.get("nombre", "Ferretería El Ingeniero")
-        direccion = request.POST.get("direccion", "Av. Principal 123, Ciudad")
-        fono = request.POST.get("fono", "Fono: +56 9 1234 5678")
-        rut = request.POST.get("rut", "RUT: 12.345.678-9")
-        correo = request.POST.get("correo", "")
-        sitio_web = request.POST.get("sitio_web", "")
-        mensaje_pie = request.POST.get("mensaje_pie", "¡Gracias por su compra!")
-        logo = request.FILES.get("logo")
-        if not config:
-            config = ConfiguracionBoleta()
-        config.nombre = nombre
-        config.direccion = direccion
-        config.fono = fono
-        config.rut = rut
-        config.correo = correo
-        config.sitio_web = sitio_web
-        config.mensaje_pie = mensaje_pie
-        if logo:
-            config.logo = logo
-        config.save()
-        return redirect(reverse('ventas'))
-    nombre_usuario = request.session.get('usuario_nombre', 'Invitado')
-    return render(request, 'venta/configurar_boleta.html', {
-        "config": config,
-        "nombre_usuario": nombre_usuario
-    })
 
 def eliminar_historial_ventas(request):
     # Verificar si el usuario está autenticado usando el sistema personalizado
@@ -1360,4 +990,235 @@ def eliminar_historial_ventas(request):
             except Exception:
                 messages.error(request, 'No se pudo eliminar la cantidad seleccionada. Intenta nuevamente.')
     return redirect('ventas')
+
+
+def configurar_boleta(request):
+    """Vista para configurar el formato de boleta"""
+    if not request.session.get('usuario_id'):
+        return redirect('login')
+    
+    try:
+        usuario = Usuario.objects.get(id_usuario=request.session.get('usuario_id'))
+    except Usuario.DoesNotExist:
+        messages.error(request, 'Usuario no encontrado.')
+        return redirect('login')
+    
+    # Obtener o crear la configuración (sin valores por defecto)
+    config = ConfiguracionBoleta.objects.first()
+    if not config:
+        config = ConfiguracionBoleta.objects.create(
+            nombre='',
+            direccion='',
+            fono='',
+            rut='',
+            correo='',
+            sitio_web='',
+            mensaje_pie=''
+        )
+    else:
+        # Limpiar valores por defecto antiguos si existen
+        valores_por_defecto = {
+            'nombre': ['Mi Negocio', 'Ferretería El Ingeniero'],
+            'direccion': ['Dirección del negocio', 'Av. Principal 123, Ciudad'],
+            'fono': ['Teléfono de contacto', 'Fono: +56 9 1234 5678'],
+            'rut': ['RUT/NIT: 00.000.000-0', 'RUT: 12.345.678-9'],
+            'mensaje_pie': ['¡Gracias por su compra!']
+        }
+        
+        actualizado = False
+        if config.nombre in valores_por_defecto['nombre']:
+            config.nombre = ''
+            actualizado = True
+        if config.direccion in valores_por_defecto['direccion']:
+            config.direccion = ''
+            actualizado = True
+        if config.fono in valores_por_defecto['fono']:
+            config.fono = ''
+            actualizado = True
+        if config.rut in valores_por_defecto['rut']:
+            config.rut = ''
+            actualizado = True
+        if config.mensaje_pie in valores_por_defecto['mensaje_pie']:
+            config.mensaje_pie = ''
+            actualizado = True
+        
+        if actualizado:
+            config.save()
+    
+    if request.method == 'POST':
+        config.nombre = request.POST.get('nombre', '').strip()
+        config.rut = request.POST.get('rut', '').strip()
+        config.direccion = request.POST.get('direccion', '').strip()
+        config.fono = request.POST.get('fono', '').strip()
+        config.correo = request.POST.get('correo', '').strip()
+        config.sitio_web = request.POST.get('sitio_web', '').strip()
+        config.mensaje_pie = request.POST.get('mensaje_pie', '').strip()
+        
+        # Manejar el logo si se sube uno nuevo
+        if 'logo' in request.FILES:
+            config.logo = request.FILES['logo']
+        
+        config.save()
+        messages.success(request, 'Configuración de boleta guardada correctamente.')
+        return redirect('configurar_boleta')
+    
+    return render(request, 'venta/configurar_boleta.html', {
+        'config': config
+    })
+
+
+@require_POST
+def eliminar_reembolso(request, id):
+    """Elimina un reembolso y restaura el stock, cantidades y valores a la venta"""
+    try:
+        reembolso = get_object_or_404(Reembolso, id_reembolso=id)
+        venta = reembolso.venta
+        
+        with transaction.atomic():
+            # Restaurar cantidades y valores en los detalles de la venta
+            for detalle_reembolso in reembolso.detalles.all():
+                producto = detalle_reembolso.producto
+                cantidad_reembolsada = detalle_reembolso.cantidad
+                
+                # Buscar el detalle de la venta correspondiente al producto
+                detalle_venta = venta.detalles.filter(producto=producto).first()
+                
+                if detalle_venta:
+                    # Restaurar la cantidad en el detalle de la venta
+                    detalle_venta.cantidad += cantidad_reembolsada
+                    # Recalcular el subtotal
+                    detalle_venta.subtotal = detalle_venta.cantidad * detalle_venta.precio_unitario
+                    detalle_venta.save()
+                
+                # Restar el stock que se había devuelto al crear el reembolso
+                producto.stock_actual -= cantidad_reembolsada
+                producto.save()
+            
+            # Eliminar el reembolso (esto también eliminará los detalles por CASCADE)
+            reembolso.delete()
+            
+            # Actualizar el total de la venta
+            venta.actualizar_total()
+            
+            # Actualizar el estado de los detalles de la venta
+            for detalle_venta in venta.detalles.all():
+                detalle_venta.actualizar_estado()
+            
+            # Actualizar el estado de la venta
+            venta.actualizar_estado()
+            venta.save()
+        
+        return JsonResponse({
+            'success': True,
+            'message': 'Reembolso eliminado correctamente.',
+            'reembolso_id': id,
+            'venta_id': venta.id_venta,
+            'venta_estado': venta.estado
+        })
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'message': f'Error al eliminar el reembolso: {str(e)}'
+        })
+
+def lista_reembolsos(request):
+    """Vista para listar todos los reembolsos"""
+    if not request.session.get('usuario_id'):
+        return redirect('login')
+    
+    try:
+        usuario = Usuario.objects.get(id_usuario=request.session.get('usuario_id'))
+    except Usuario.DoesNotExist:
+        messages.error(request, 'Usuario no encontrado.')
+        return redirect('login')
+    
+    mostrar = int(request.GET.get('mostrar', 10))
+    orden = request.GET.get('orden', 'desc')
+    fecha_inicio = request.GET.get('fecha_inicio')
+    fecha_fin = request.GET.get('fecha_fin')
+    search_query = request.GET.get('search', '').strip()
+    filter_estados = request.GET.getlist('filter_estado')
+    
+    reembolsos_qs = Reembolso.objects.all()
+    
+    # Filtros de fecha
+    if fecha_inicio:
+        fecha_inicio_parsed = parse_date(fecha_inicio)
+        if fecha_inicio_parsed:
+            fecha_inicio_datetime = timezone.make_aware(datetime.combine(fecha_inicio_parsed, time.min))
+            reembolsos_qs = reembolsos_qs.filter(fecha_hora__gte=fecha_inicio_datetime)
+    if fecha_fin:
+        fecha_fin_parsed = parse_date(fecha_fin)
+        if fecha_fin_parsed:
+            fecha_fin_datetime = timezone.make_aware(datetime.combine(fecha_fin_parsed, time.max))
+            reembolsos_qs = reembolsos_qs.filter(fecha_hora__lte=fecha_fin_datetime)
+    
+    # Filtro por estados de la venta
+    if filter_estados:
+        reembolsos_qs = reembolsos_qs.filter(venta__estado__in=filter_estados)
+    
+    # Búsqueda por número de venta
+    if search_query:
+        # Intentar convertir a número para búsqueda exacta
+        if search_query.isdigit():
+            venta_num = int(search_query)
+            reembolsos_qs = reembolsos_qs.filter(
+                Q(venta__numero_venta=venta_num) | 
+                Q(venta__id_venta=venta_num)
+            )
+        else:
+            # Si contiene letras, buscar por coincidencias en número_venta convertido a string
+            from django.db.models import CharField
+            from django.db.models.functions import Cast
+            reembolsos_qs = reembolsos_qs.annotate(
+                numero_venta_str=Cast('venta__numero_venta', CharField()),
+                id_venta_str=Cast('venta__id_venta', CharField())
+            ).filter(
+                Q(numero_venta_str__icontains=search_query) |
+                Q(id_venta_str__icontains=search_query)
+            )
+    
+    # Ordenamiento
+    if orden == 'asc':
+        reembolsos_qs = reembolsos_qs.order_by('fecha_hora', 'id_reembolso')
+    else:
+        reembolsos_qs = reembolsos_qs.order_by('-fecha_hora', '-id_reembolso')
+    
+    # Paginación
+    paginator = Paginator(reembolsos_qs, mostrar)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    # Contar filtros activos
+    filter_count = 0
+    if fecha_inicio:
+        filter_count += 1
+    if fecha_fin:
+        filter_count += 1
+    if filter_estados:
+        filter_count += len(filter_estados)
+    if search_query:
+        filter_count += 1
+    
+    # Calcular total de reembolsos
+    total_reembolsos = reembolsos_qs.aggregate(total=models.Sum('total_devuelto'))['total'] or 0
+    
+    context = {
+        'reembolsos': page_obj,
+        'page_obj': page_obj,
+        'mostrar': mostrar,
+        'orden': orden,
+        'fecha_inicio': fecha_inicio,
+        'fecha_fin': fecha_fin,
+        'search_query': search_query,
+        'filter_estados': filter_estados,
+        'filter_count': filter_count,
+        'total_reembolsos': total_reembolsos,
+    }
+    
+    # Si es una petición AJAX, devolver solo el contenido de la tabla
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return render(request, 'venta/partials/table_content_reembolsos.html', context)
+    
+    return render(request, 'venta/lista_reembolsos.html', context)
 

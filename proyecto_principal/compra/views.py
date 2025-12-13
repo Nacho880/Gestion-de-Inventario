@@ -18,12 +18,12 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph
 from reportlab.lib.styles import getSampleStyleSheet
-from datetime import datetime
+from datetime import datetime, time
 from django.db import models
+from django.utils import timezone
 from usuario.models import Usuario
 from reportlab.lib.units import mm
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.contrib.auth.decorators import user_passes_test
 
@@ -68,23 +68,27 @@ def compras(request):
     orden = request.GET.get('orden', 'desc')
     fecha_inicio = request.GET.get('fecha_inicio')
     fecha_fin = request.GET.get('fecha_fin')
-    proveedor_nombre = request.GET.get('proveedor', '').strip()
-
-    # Debug: imprimir parámetros recibidos
-    print(f"DEBUG - Parámetros recibidos: fecha_inicio={fecha_inicio}, fecha_fin={fecha_fin}, proveedor={proveedor_nombre}")
+    search_query = request.GET.get('search', '').strip()
+    filter_estados = request.GET.getlist('filter_estado')
 
     compras_qs = Compra.objects.filter(eliminado=False)
     if fecha_inicio:
-        print(f"DEBUG - Aplicando filtro fecha_inicio: {fecha_inicio}")
-        compras_qs = compras_qs.filter(fecha__date__gte=parse_date(fecha_inicio))
+        fecha_inicio_parsed = parse_date(fecha_inicio)
+        if fecha_inicio_parsed:
+            # Incluir desde el inicio del día
+            fecha_inicio_datetime = timezone.make_aware(datetime.combine(fecha_inicio_parsed, time.min))
+            compras_qs = compras_qs.filter(fecha__gte=fecha_inicio_datetime)
     if fecha_fin:
-        print(f"DEBUG - Aplicando filtro fecha_fin: {fecha_fin}")
-        compras_qs = compras_qs.filter(fecha__date__lte=parse_date(fecha_fin))
-    if proveedor_nombre:
-        print(f"DEBUG - Aplicando filtro proveedor: {proveedor_nombre}")
-        compras_qs = compras_qs.filter(proveedor__nombre__icontains=proveedor_nombre)
-    
-    print(f"DEBUG - Total de compras después de filtros: {compras_qs.count()}")
+        fecha_fin_parsed = parse_date(fecha_fin)
+        if fecha_fin_parsed:
+            # Incluir hasta el final del día
+            fecha_fin_datetime = timezone.make_aware(datetime.combine(fecha_fin_parsed, time.max))
+            compras_qs = compras_qs.filter(fecha__lte=fecha_fin_datetime)
+    if filter_estados:
+        compras_qs = compras_qs.filter(estado__in=filter_estados)
+    if search_query:
+        # Buscar por nombre de proveedor
+        compras_qs = compras_qs.filter(proveedor__nombre__icontains=search_query)
 
     if orden == 'asc':
         lista_compras = compras_qs.order_by('fecha', 'id_compra')
@@ -154,28 +158,26 @@ def compras(request):
         # Si el carrito está vacío pero hay proveedor en sesión, limpiarlo
         del request.session['proveedor_compra']
         request.session.modified = True
-    print("Proveedor en sesión:", proveedor_seleccionado, "Carrito vacío:", len(carrito) == 0)
 
     # Obtener detalles de cada compra (agrupados)
     compras_con_detalles = []
     for compra in lista_compras:
         detalles = []
         total_compra = Decimal('0.00')
-        # Solo incluir detalles con cantidad > 0
+        # Mostrar todos los detalles, incluso si cantidad es 0
         for d in compra.detalles.select_related('producto').all():
-            if d.cantidad > 0:
-                subtotal = d.cantidad * d.precio_compra
-                subtotal_float = float(subtotal)
-                
-                # Usar el proveedor de la compra directamente
-                detalles.append({
-                    'producto': d.producto,
-                    'proveedor': compra.proveedor,
-                    'cantidad': d.cantidad,
-                    'precio_compra': float(d.precio_compra),
-                    'subtotal': subtotal_float,
-                })
-                total_compra += subtotal  # subtotal es Decimal, compatible con total_compra
+            subtotal = d.cantidad * d.precio_compra
+            subtotal_float = float(subtotal)
+            
+            # Usar el proveedor de la compra directamente
+            detalles.append({
+                'producto': d.producto,
+                'proveedor': compra.proveedor,
+                'cantidad': d.cantidad,
+                'precio_compra': float(d.precio_compra),
+                'subtotal': subtotal_float,
+            })
+            total_compra += subtotal  # subtotal es Decimal, compatible con total_compra
         compras_con_detalles.append({
             'compra': compra,
             'detalles': detalles,
@@ -186,6 +188,9 @@ def compras(request):
     page_number = request.GET.get('page', 1)
     paginator = Paginator(compras_con_detalles, mostrar)
     page_obj = paginator.get_page(page_number)
+
+    # Calcular total de compras filtradas
+    total_compras = compras_qs.aggregate(total=models.Sum('total_compra'))['total'] or 0
 
     context = {
         'compras': lista_compras,
@@ -201,7 +206,13 @@ def compras(request):
         'mostrar': mostrar,
         'orden': orden,
         'proveedor_seleccionado': proveedor_seleccionado,
+        'filter_estados': filter_estados,
+        'total_compras': total_compras,
     }
+    
+    # Si es una petición AJAX, devolver solo el contenido de la tabla
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return render(request, 'compra/partials/table_content.html', context)
     
     return render(request, 'compra/compras.html', context)
 
@@ -489,6 +500,16 @@ def agregar_compra(request):
 def eliminar_compra(request, id):
     try:
         compra = Compra.objects.get(id_compra=id)
+        
+        # Si la compra estaba entregada, restar el stock que se había sumado
+        if compra.fecha_entrega:
+            with transaction.atomic():
+                for detalle in compra.detalles.all():
+                    producto = detalle.producto
+                    # Restar la cantidad actual del detalle (puede haber sido editada)
+                    producto.stock_actual -= detalle.cantidad
+                    producto.save()
+        
         compra.soft_delete()
         
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
@@ -515,7 +536,20 @@ def eliminar_compra(request, id):
 def restaurar_compra(request, id):
     try:
         compra = Compra.all_objects.get(id_compra=id)
+        
+        # Verificar si la compra estaba entregada antes de restaurar
+        compra_estaba_entregada = compra.fecha_entrega is not None
+        
         compra.restore()
+        
+        # Si la compra estaba entregada, volver a sumar el stock
+        if compra_estaba_entregada:
+            with transaction.atomic():
+                for detalle in compra.detalles.all():
+                    producto = detalle.producto
+                    # Sumar la cantidad actual del detalle
+                    producto.stock_actual += detalle.cantidad
+                    producto.save()
         
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return JsonResponse({
@@ -543,14 +577,26 @@ def confirmar_entrega(request, id):
         compra = Compra.objects.get(id_compra=id)
         compra.fecha_entrega = timezone.now()
         
+        # Guardar el usuario que confirmó la entrega
+        usuario_id = request.session.get('usuario_id')
+        if usuario_id:
+            try:
+                usuario_confirmo = Usuario.objects.get(id_usuario=usuario_id)
+                compra.usuario_confirmo_entrega = usuario_confirmo
+            except Usuario.DoesNotExist:
+                pass
+        
         # Guardar las observaciones de entrega si se proporcionan
         observaciones_entrega = request.POST.get('observaciones', '').strip()
         if observaciones_entrega:
+            # Obtener la fecha/hora local
+            fecha_local = timezone.localtime(timezone.now())
+            fecha_formateada = fecha_local.strftime('%d/%m/%Y %H:%M')
             # Si ya hay observaciones, agregar las nuevas al final
             if compra.observaciones:
-                compra.observaciones += f"\n--- Observaciones de entrega ({timezone.now().strftime('%d/%m/%Y %H:%M')}): {observaciones_entrega}"
+                compra.observaciones += f"\n--- Observaciones de entrega ({fecha_formateada}): {observaciones_entrega}"
             else:
-                compra.observaciones = f"Observaciones de entrega ({timezone.now().strftime('%d/%m/%Y %H:%M')}): {observaciones_entrega}"
+                compra.observaciones = f"Observaciones de entrega ({fecha_formateada}): {observaciones_entrega}"
         
         compra.actualizar_estado()  # Esto cambiará el estado a 'ENTREGADO'
         compra.save()  # Guardar los cambios incluyendo las observaciones
@@ -600,15 +646,21 @@ def editar_compra(request, id):
         detalles = compra.detalles.all()
         total_compra = Decimal('0.00')
         
+        # Verificar si la compra ya está entregada
+        compra_entregada = compra.fecha_entrega is not None
+        
         for detalle in detalles:
             nueva_cantidad = int(request.POST.get(f'cantidad_{detalle.id_detalle}', 0))
             cantidad_anterior = detalle.cantidad
             diferencia = nueva_cantidad - cantidad_anterior
             if nueva_cantidad >= 0:
-                # Ajustar stock del producto
-                producto = detalle.producto
-                producto.stock_actual += diferencia
-                producto.save()
+                # Solo ajustar stock si la compra YA está entregada
+                # (porque el stock ya se sumó cuando se entregó)
+                if compra_entregada:
+                    producto = detalle.producto
+                    producto.stock_actual += diferencia
+                    producto.save()
+                
                 # Actualizar detalle
                 detalle.cantidad = nueva_cantidad
                 detalle.subtotal = detalle.precio_compra * nueva_cantidad

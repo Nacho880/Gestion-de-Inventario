@@ -1,23 +1,5 @@
 document.addEventListener('DOMContentLoaded', function() {
-    // Búsqueda de productos
-    const searchInput = document.getElementById('buscarProducto');
-    if (searchInput) {
-        searchInput.addEventListener('input', function() {
-            const searchTerm = this.value.toLowerCase();
-            const tableRows = document.querySelectorAll('tbody tr');
-            
-            tableRows.forEach(row => {
-                const productName = row.querySelector('td:first-child').textContent.toLowerCase();
-                const productBrand = row.querySelector('td:nth-child(2)').textContent.toLowerCase();
-                
-                if (productName.includes(searchTerm) || productBrand.includes(searchTerm)) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
-            });
-        });
-    }
+    // La búsqueda ahora se maneja en unified-table.js con búsqueda en tiempo real
 
     // Configurar los event listeners iniciales
     reconfigurarEventListeners();
@@ -206,6 +188,11 @@ document.addEventListener('DOMContentLoaded', function() {
         hiddenId.value = '';
         closeSuggestions();
         clearError();
+        // Asegurar que el precio esté vacío al abrir el modal
+        const precioInput = document.getElementById('precio_proveedor');
+        if (precioInput) {
+          precioInput.value = '';
+        }
       });
       
       // Limpiar al cerrar el modal
@@ -219,6 +206,11 @@ document.addEventListener('DOMContentLoaded', function() {
         const form = modal.querySelector('form');
         if (form) {
           form.reset();
+          // Asegurar que el precio esté vacío después del reset
+          const precioInput = document.getElementById('precio_proveedor');
+          if (precioInput) {
+            precioInput.value = '';
+          }
           form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
           form.querySelectorAll('.invalid-feedback').forEach(el => el.remove());
           form.querySelectorAll('.modal-alert').forEach(el => el.remove());
@@ -255,31 +247,33 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
     document.body.appendChild(notificationContainer);
   }
   
-  // Crear la notificación
+  // Crear la notificación (diseño minimalista y pequeño)
   const notification = document.createElement('div');
   notification.className = 'notification';
   notification.style.cssText = `
-    background: ${tipo === 'danger' ? '#dc3545' : '#198754'};
-    color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    background: ${tipo === 'danger' ? '#f8d7da' : '#d1e7dd'};
+    color: ${tipo === 'danger' ? '#721c24' : '#0f5132'};
+    padding: 10px 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid ${tipo === 'danger' ? '#f5c2c7' : '#badbcc'};
     transform: translateX(400px);
     transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     position: relative;
     overflow: hidden;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 13px;
   `;
   
-  // Agregar barra de progreso
+  // Agregar barra de progreso (más sutil)
   const progressBar = document.createElement('div');
   progressBar.style.cssText = `
     position: absolute;
     bottom: 0;
     left: 0;
-    height: 3px;
-    background: rgba(255,255,255,0.3);
+    height: 2px;
+    background: ${tipo === 'danger' ? 'rgba(114, 28, 36, 0.2)' : 'rgba(15, 81, 50, 0.2)'};
     width: 100%;
     transform: scaleX(1);
     transform-origin: left;
@@ -288,16 +282,16 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
   
   notification.appendChild(progressBar);
   
-  // Contenido de la notificación
+  // Contenido de la notificación (minimalista)
   notification.innerHTML += `
-    <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
       <div style="flex: 1;">
-        <div style="font-size: 16px; font-weight: 600; text-align: center;">
+        <div style="font-size: 13px; font-weight: 400; text-align: center; line-height: 1.4;">
           ${mensaje}
         </div>
       </div>
       <button onclick="this.parentElement.parentElement.remove()" 
-              style="background: none; border: none; color: white; font-size: 18px; cursor: pointer; padding: 0; margin-left: 12px; opacity: 0.7; transition: opacity 0.2s;">
+              style="background: none; border: none; color: ${tipo === 'danger' ? '#721c24' : '#0f5132'}; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
         ×
       </button>
     </div>
@@ -328,14 +322,16 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
     }
   }, 3000);
   
-  // Efecto hover
+  // Efecto hover (más sutil)
   notification.addEventListener('mouseenter', () => {
-    notification.style.transform = 'translateX(0) scale(1.02)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 12px rgba(0,0,0,0.15)';
     progressBar.style.transition = 'none';
   });
   
   notification.addEventListener('mouseleave', () => {
-    notification.style.transform = 'translateX(0) scale(1)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
     progressBar.style.transition = 'transform 3s linear';
   });
 }
@@ -350,64 +346,68 @@ function mostrarMensajeConDeshacer(mensaje, productoId, proveedorId) {
     notificationContainer.id = 'notification-container';
     notificationContainer.style.cssText = `
       position: fixed;
-      top: 20px;
-      right: 20px;
+      top: 16px;
+      right: 16px;
       z-index: 9999;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      max-width: 350px;
+      gap: 8px;
+      max-width: 320px;
     `;
     document.body.appendChild(notificationContainer);
   }
   
-  // Crear la notificación con botón deshacer
+  // Crear la notificación con botón deshacer (diseño minimalista)
   const notification = document.createElement('div');
   notification.className = 'notification';
   notification.style.cssText = `
-    background: #dc3545;
-    color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    background: #f8d7da;
+    color: #721c24;
+    padding: 10px 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid #f5c2c7;
     transform: translateX(400px);
     transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     position: relative;
     overflow: hidden;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 13px;
   `;
   
-  // Agregar barra de progreso
+  // Agregar barra de progreso (más sutil)
   const progressBar = document.createElement('div');
   progressBar.style.cssText = `
     position: absolute;
     bottom: 0;
     left: 0;
-    height: 3px;
-    background: rgba(255,255,255,0.3);
+    height: 2px;
+    background: rgba(114, 28, 36, 0.2);
     width: 100%;
     transform: scaleX(1);
     transform-origin: left;
-    transition: transform 3s linear;
+    transition: transform 10s linear;
   `;
   
   notification.appendChild(progressBar);
   
-  // Contenido de la notificación con botón deshacer
+  // Contenido de la notificación con botón deshacer (minimalista)
   notification.innerHTML += `
-    <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
       <div style="flex: 1;">
-        <div style="font-size: 16px; font-weight: 600; text-align: center; margin-bottom: 8px;">
+        <div style="font-size: 13px; font-weight: 400; margin-bottom: 6px; text-align: center; line-height: 1.4;">
           ${mensaje}
         </div>
+        <div style="text-align: center;">
         <button onclick="restaurarProductoProveedor(${proveedorId}, ${productoId}, this)" 
-                style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; transition: all 0.2s; width: 100%;">
+                  style="background: rgba(114, 28, 36, 0.1); border: 1px solid rgba(114, 28, 36, 0.2); color: #721c24; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; transition: all 0.2s; font-weight: 400;">
           Deshacer
         </button>
+        </div>
       </div>
       <button onclick="this.parentElement.parentElement.remove()" 
-              style="background: none; border: none; color: white; font-size: 18px; cursor: pointer; padding: 0; margin-left: 12px; opacity: 0.7; transition: opacity 0.2s;">
+              style="background: none; border: none; color: #721c24; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
         ×
       </button>
     </div>
@@ -426,7 +426,7 @@ function mostrarMensajeConDeshacer(mensaje, productoId, proveedorId) {
     progressBar.style.transform = 'scaleX(0)';
   }, 100);
   
-  // Auto-remover después de 5 segundos (más tiempo para deshacer)
+  // Auto-remover después de 10 segundos
   setTimeout(() => {
     if (notification.parentElement) {
       notification.style.transform = 'translateX(400px)';
@@ -436,17 +436,19 @@ function mostrarMensajeConDeshacer(mensaje, productoId, proveedorId) {
         }
       }, 300);
     }
-  }, 5000);
+  }, 10000);
   
-  // Efecto hover
+  // Efecto hover (más sutil)
   notification.addEventListener('mouseenter', () => {
-    notification.style.transform = 'translateX(0) scale(1.02)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 12px rgba(0,0,0,0.15)';
     progressBar.style.transition = 'none';
   });
   
   notification.addEventListener('mouseleave', () => {
-    notification.style.transform = 'translateX(0) scale(1)';
-    progressBar.style.transition = 'transform 3s linear';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+    progressBar.style.transition = 'transform 10s linear';
   });
 }
 
@@ -471,11 +473,11 @@ function restaurarProductoProveedor(proveedorId, productoId, button) {
       // Cerrar la notificación
       button.closest('.notification').remove();
       
-      // Verificar si hay mensaje de "no hay productos"
+      // Verificar si la tabla está oculta (cuando no hay productos)
       const mensajeNoProductos = $('.alert-info:contains("No hay productos")');
       
       if (mensajeNoProductos.length > 0) {
-        // Si hay mensaje de "no hay productos", reemplazarlo con la tabla
+        // Buscar el contenedor donde está el mensaje
         const contenedorMensaje = mensajeNoProductos.closest('.card-body');
         if (contenedorMensaje.length > 0) {
           // Recrear la tabla en el mismo contenedor
@@ -498,76 +500,29 @@ function restaurarProductoProveedor(proveedorId, productoId, button) {
             </div>
           `);
           
-          // Inicializar DataTable
-          setTimeout(() => {
-            if (!$.fn.DataTable.isDataTable('.datatable')) {
-              const table = $('.datatable').DataTable({
-                language: {
-                  info: "Mostrando _START_ de _END_ | Total _TOTAL_ producto(s)",
-                  infoEmpty: "Sin productos para mostrar",
-                  lengthMenu: "Mostrar _MENU_ productos",
-                  search: "🔍 Buscar:",
-                  zeroRecords: "No se encontraron resultados.",
-                  infoFiltered: "(filtrado de un total de _MAX_ producto(s))",
-                  paginate: {
-                    first: '',
-                    last: '',
-                    next: '',
-                    previous: ''
-                  }
-                },
-                dom: 'lrtip',
-                pageLength: 10,
-                lengthMenu: [5, 10, 15, 25],
-                columnDefs: [
-                  { orderable: false, targets: -1 }
-                ],
-                pagingType: 'full_numbers'
-              });
-            }
-          }, 100);
-        }
-      }
-      
-      // Buscar filas ocultas primero
-      const filaOculta = $('.datatable tbody tr:hidden');
-      if (filaOculta.length > 0) {
-        // Mostrar la primera fila oculta
-        filaOculta.first().show();
-        
-        // Si DataTable existe, redibujar
-        if ($.fn.DataTable.isDataTable('.datatable')) {
-          $('.datatable').DataTable().draw();
-        }
-      } else if (productoEliminado && productoEliminado.id == productoId) {
-        // Si no hay filas ocultas pero hay datos en sessionStorage, restaurar la fila
-        let nuevaFila = $(productoEliminado.filaHtml);
-        
-        // Actualizar el precio del proveedor en la fila si viene en la respuesta
-        if (data.precio_proveedor !== undefined) {
-          const precioFormateado = new Intl.NumberFormat('es-CL').format(data.precio_proveedor);
-          nuevaFila.find('td:eq(4)').text(`$${precioFormateado}`);
-        }
-        
-        // Buscar la tabla y agregar la fila al final del tbody
-        const tbody = $('.datatable tbody');
-        if (tbody.length > 0) {
-          tbody.append(nuevaFila);
-          // Asegurar que la fila sea visible
-          nuevaFila.show();
-          
-          // Si DataTable existe, redibujar
-          if ($.fn.DataTable.isDataTable('.datatable')) {
-            $('.datatable').DataTable().draw();
+          // Usar el sistema unificado para actualizar la tabla
+          if (typeof refreshTable === 'function') {
+            refreshTable();
+          } else if (typeof updateTableContent === 'function') {
+            updateTableContent(window.location.href);
+          } else {
+            window.location.reload();
           }
         }
-      } else {
-        // Si no hay filas ocultas ni datos en sessionStorage, actualizar la tabla completa
-        actualizarTablaProductos();
       }
       
-      // Mostrar mensaje de restauración exitosa
-      mostrarMensajeEnPagina('Producto restaurado correctamente.', 'success');
+      // Usar el sistema unificado para actualizar la tabla
+      if (typeof refreshTable === 'function') {
+        refreshTable();
+      } else if (typeof updateTableContent === 'function') {
+        updateTableContent(window.location.href);
+      } else {
+        window.location.reload();
+      }
+      
+      // Mostrar mensaje de restauración exitosa (usar mensaje del servidor si está disponible)
+      const mensajeRestauracion = data.message || 'Producto restaurado correctamente.';
+      mostrarMensajeEnPagina(mensajeRestauracion, 'success');
       
       // Limpiar datos del sessionStorage
       sessionStorage.removeItem('productoEliminado');
@@ -655,8 +610,10 @@ $(document).ready(function() {
           filaProducto.hide();
         }
         
-        // Mostrar mensaje de éxito con opción de deshacer
-        mostrarMensajeConDeshacer('Producto eliminado del proveedor exitosamente.', idProductoEliminar, idProveedorEliminar);
+        // Mostrar mensaje de éxito con opción de deshacer (usar mensaje del servidor)
+        const nombreProducto = $('#deleteProductoName').text();
+        const mensaje = data.message || `El producto <strong>${nombreProducto}</strong> fue eliminado del proveedor.`;
+        mostrarMensajeConDeshacer(mensaje, idProductoEliminar, idProveedorEliminar);
       },
       error: function (xhr, status, error) {
         $('#deleteProductoModal').modal('hide');
@@ -699,98 +656,48 @@ if (addProductForm) {
       method: 'POST',
       body: formData,
       headers: {
-        'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+        'X-CSRFToken': formData.get('csrfmiddlewaretoken'),
+        'X-Requested-With': 'XMLHttpRequest'
       }
     })
     .then(response => {
-      
-      // Verificar si es redirección
-      if (response.redirected || response.status === 302) {
-        
-        // Mostrar mensaje de éxito y actualizar tabla
-        mostrarMensajeEnPagina("Producto agregado exitosamente.", "success");
-        actualizarTablaProductos();
-        return null;
-      }
-      
-      // Intentar parsear como JSON
-      return response.json();
+      return response.json().catch(() => null);
     })
     .then(data => {
-      if (data) {
-        
-        if (data.success) {
+      if (data && data.success) {
           // Operación exitosa
-          
-          // Cerrar el modal
-          const modalElement = document.getElementById('agregarProductoModal');
-          const modal = bootstrap.Modal.getInstance(modalElement);
-          if (modal) {
-            modal.hide();
-          } else {
-            // Si no hay instancia, usar jQuery
-            $('#agregarProductoModal').modal('hide');
-          }
-          
-          // Mostrar mensaje de éxito en la página principal (solo si no se mostró antes)
-          if (!response.redirected && response.status !== 302) {
-            mostrarMensajeEnPagina(data.message || "Producto agregado exitosamente.", 'success');
-          }
-          
-          // Actualizar la tabla dinámicamente
-          actualizarTablaProductos();
-        } else {
-          // Error
-          const modal = document.getElementById('agregarProductoModal');
-          let alertDiv = modal.querySelector('.modal-alert');
-          
-          if (!alertDiv) {
-            alertDiv = document.createElement('div');
-            alertDiv.className = 'modal-alert alert alert-danger mt-3';
-            const modalFooter = modal.querySelector('.modal-footer');
-            modalFooter.insertBefore(alertDiv, modalFooter.firstChild);
-          }
-          
-          alertDiv.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>${data.message}`;
-          alertDiv.style.display = 'block';
-          
-          // Mostrar errores específicos de campos si existen
-          if (data.errors) {
-            Object.keys(data.errors).forEach(field => {
-              const input = this.querySelector(`[name="${field}"]`);
-              if (input) {
-                input.classList.add('is-invalid');
-                const errorDiv = input.parentNode.querySelector('.invalid-feedback') || 
-                                input.parentNode.appendChild(document.createElement('div'));
-                errorDiv.className = 'invalid-feedback';
-                errorDiv.textContent = data.errors[field];
-              }
-            });
-          }
-        }
-        
-        // Restaurar botón
-        submitButton.disabled = false;
-        submitButton.innerHTML = originalText;
-      } else {
-        
-        // Si no hay datos JSON pero la respuesta fue exitosa, cerrar modal y actualizar
-        const modalElement = document.getElementById('agregarProductoModal');
-        const modal = bootstrap.Modal.getInstance(modalElement);
-        if (modal) {
-          modal.hide();
-        } else {
-          // Si no hay instancia, usar jQuery
-          $('#agregarProductoModal').modal('hide');
-        }
+        const modal = bootstrap.Modal.getInstance(document.getElementById('agregarProductoModal'));
+        if (modal) modal.hide();
+        mostrarMensajeEnPagina(data.message, 'success');
         
         // Actualizar la tabla dinámicamente
-        actualizarTablaProductos();
+        actualizarTablaProductos(data.producto);
         
+        // Limpiar el formulario
+        addProductForm.reset();
+        // Asegurar que el precio quede vacío (sin valor escrito)
+        const precioInput = document.getElementById('precio_proveedor');
+        if (precioInput) {
+          precioInput.value = '';
+        }
+      } else if (data && data.message) {
+        // Error con mensaje - mostrar solo en el modal
+        const errorMsg = document.getElementById('addProductoErrorMsg');
+        if (errorMsg) {
+          errorMsg.innerHTML = data.message;
+          errorMsg.classList.remove('d-none');
+        }
+        } else {
+        // Si no hay datos o la respuesta no es JSON, mostrar error en el modal
+        const errorMsg = document.getElementById('addProductoErrorMsg');
+        if (errorMsg) {
+          errorMsg.innerHTML = 'Hubo un problema al procesar la respuesta.';
+          errorMsg.classList.remove('d-none');
+              }
+      }
         // Restaurar botón
         submitButton.disabled = false;
         submitButton.innerHTML = originalText;
-      }
     })
     .catch(error => {
       console.error('Error en agregar:', error);
@@ -841,167 +748,128 @@ function reconfigurarEventListeners() {
 
 // Función para actualizar la tabla de productos dinámicamente
 function actualizarTablaProductos(productoAgregado = null) {
-  
-  // Obtener el ID del proveedor de la URL
-  const urlParts = window.location.pathname.split('/');
-  let proveedorId = null;
-  for (let i = 0; i < urlParts.length - 1; i++) {
-    if (urlParts[i] === 'proveedor' && urlParts[i + 2] === 'productos') {
-      proveedorId = urlParts[i + 1];
+  if (productoAgregado && productoAgregado.id) {
+    // Si tenemos datos del producto agregado, usar refreshTable
+    let tabla = document.querySelector('.datatable tbody');
+    
+    // Si no existe la tabla, crearla dinámicamente
+    if (!tabla) {
+      // Buscar el contenedor donde debería estar la tabla
+      let contenedorTabla = null;
+      
+      // Buscar específicamente el contenedor de la tabla de productos
+      // Primero buscar por el mensaje "No hay productos"
+      const mensajeNoProductos = document.querySelector('.alert-info');
+      if (mensajeNoProductos) {
+        contenedorTabla = mensajeNoProductos.closest('.card-body');
+      }
+      
+      // Si no lo encuentra por el mensaje, buscar por la estructura específica
+      if (!contenedorTabla) {
+        // Buscar el card que contiene la tabla de productos
+        const cards = document.querySelectorAll('.card');
+        for (let card of cards) {
+          const cardHeader = card.querySelector('.card-header');
+          if (cardHeader && cardHeader.textContent.includes('Productos del Proveedor')) {
+            contenedorTabla = card.querySelector('.card-body');
       break;
     }
   }
-  
-  if (!proveedorId) {
-    console.error('No se pudo obtener el ID del proveedor de la URL');
+      }
+      
+      // Si aún no lo encuentra, buscar el último card-body
+      if (!contenedorTabla) {
+        const cardBodies = document.querySelectorAll('.card-body');
+        if (cardBodies.length > 1) {
+          contenedorTabla = cardBodies[cardBodies.length - 1];
+        }
+      }
+      
+      if (!contenedorTabla) {
+        // Usar el sistema unificado para actualizar la tabla
+        if (typeof refreshTable === 'function') {
+          refreshTable();
+          return;
+        } else if (typeof updateTableContent === 'function') {
+          updateTableContent(window.location.href);
+          return;
+        }
+        setTimeout(() => {
+          window.location.reload();
+        }, 1500);
     return;
   }
   
-  // Hacer petición AJAX para obtener la tabla actualizada
-  fetch(`/proveedor/${proveedorId}/productos/`)
-    .then(response => response.text())
-    .then(html => {
-      // Crear un DOM temporal para parsear el HTML
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(html, 'text/html');
-      
-      // Buscar la tabla actualizada
-      const nuevaTabla = doc.querySelector('.table-responsive');
-      const nuevoMensaje = doc.querySelector('.alert-info');
-      
-      // Buscar elementos actuales
-      const tablaActual = document.querySelector('.table-responsive');
-      const mensajeActual = document.querySelector('.alert-info');
-      
-      if (nuevaTabla && tablaActual) {
-        // Reemplazar la tabla actual con la nueva
-        tablaActual.outerHTML = nuevaTabla.outerHTML;
-        
-        // Reinicializar DataTables
-        if ($.fn.DataTable.isDataTable('.datatable')) {
-          $('.datatable').DataTable().destroy();
-        }
-        
-        const table = $('.datatable').DataTable({
-          language: {
-            info: "Mostrando _START_ de _END_ | Total _TOTAL_ producto(s)",
-            infoEmpty: "Sin productos para mostrar",
-            lengthMenu: "Mostrar _MENU_ productos",
-            search: "🔍 Buscar:",
-            zeroRecords: "No se encontraron resultados.",
-            infoFiltered: "(filtrado de un total de _MAX_ producto(s))",
-            paginate: {
-              first: '',
-              last: '',
-              next: '',
-              previous: ''
-            }
-          },
-          dom: 'lrtip',
-          pageLength: 10,
-          lengthMenu: [5, 10, 15, 25],
-          columnDefs: [
-            { orderable: false, targets: -1 }
-          ],
-          pagingType: 'full_numbers'
-        });
-        
-        // Reconfigurar el buscador
-        $('#buscarProducto').off('keyup').on('keyup', function () {
-          table.search(this.value).draw();
-        });
-        
-        // Reconfigurar los event listeners de los botones
-        reconfigurarEventListeners();
-        
-      } else if (nuevaTabla && mensajeActual) {
-        // Si no existe la tabla actual pero sí existe el mensaje, reemplazar el mensaje por la tabla
-        mensajeActual.closest('.card-body').innerHTML = nuevaTabla.outerHTML;
-        
-        // Reinicializar DataTables
-        if ($.fn.DataTable.isDataTable('.datatable')) {
-          $('.datatable').DataTable().destroy();
-        }
-        
-        const table = $('.datatable').DataTable({
-          language: {
-            info: "Mostrando _START_ de _END_ | Total _TOTAL_ producto(s)",
-            infoEmpty: "Sin productos para mostrar",
-            lengthMenu: "Mostrar _MENU_ productos",
-            search: "🔍 Buscar:",
-            zeroRecords: "No se encontraron resultados.",
-            infoFiltered: "(filtrado de un total de _MAX_ producto(s))",
-            paginate: {
-              first: '',
-              last: '',
-              next: '',
-              previous: ''
-            }
-          },
-          dom: 'lrtip',
-          pageLength: 10,
-          lengthMenu: [5, 10, 15, 25],
-          columnDefs: [
-            { orderable: false, targets: -1 }
-          ],
-          pagingType: 'full_numbers'
-        });
-        
-        // Reconfigurar el buscador
-        $('#buscarProducto').off('keyup').on('keyup', function () {
-          table.search(this.value).draw();
-        });
-        
-        // Reconfigurar los event listeners de los botones
-        reconfigurarEventListeners();
-        
-      } else if (nuevoMensaje) {
-        // No hay productos, mostrar mensaje
-        const contenedorActual = document.querySelector('.action-bar').nextElementSibling;
-        
-        if (contenedorActual) {
-          contenedorActual.outerHTML = nuevoMensaje.parentElement.parentElement.outerHTML;
-        } else {
-          console.error('No se pudo encontrar el contenedor para mostrar el mensaje');
-        }
-      } else {
-        console.error('No se pudo encontrar la tabla ni el mensaje en la respuesta');
+      // Remover el mensaje "No hay productos" si existe
+      const mensajeNoProductosEnContenedor = contenedorTabla.querySelector('.alert-info');
+      if (mensajeNoProductosEnContenedor) {
+        mensajeNoProductosEnContenedor.remove();
       }
-    })
-    .catch(error => {
-      console.error('Error al actualizar la tabla:', error);
-    });
+      
+      // Usar el sistema unificado para actualizar la tabla
+      if (typeof refreshTable === 'function') {
+        refreshTable();
+        return;
+      } else if (typeof updateTableContent === 'function') {
+        updateTableContent(window.location.href);
+        return;
+      }
+      
+      // Fallback: recargar la página
+      window.location.reload();
+      return;
+    }
+    
+    if (tabla) {
+      // Usar el sistema unificado para actualizar la tabla
+      if (typeof refreshTable === 'function') {
+        refreshTable();
+        return;
+      } else if (typeof updateTableContent === 'function') {
+        updateTableContent(window.location.href);
+        return;
+      }
+      
+      // Fallback: recargar la página
+      window.location.reload();
+      return;
+    }
+  }
+  
+  // Si no tenemos datos del producto o no se pudo agregar, usar refreshTable
+  // Buscar el contenedor de la tabla
+  let tableWrapper = document.getElementById('table-wrapper') || document.querySelector('.unified-table-wrapper');
+  
+  // Si no existe el contenedor de la tabla, buscar el div con el mensaje "No hay productos"
+  if (!tableWrapper) {
+    // Buscar el div que contiene el mensaje de "No hay productos registrados"
+    const noDataCard = document.querySelector('.card.shadow-lg.border-0 .alert-info');
+    if (noDataCard) {
+      // Encontrar el contenedor padre (el card)
+      const cardContainer = noDataCard.closest('.card.shadow-lg.border-0');
+      if (cardContainer) {
+        // Crear el contenedor de la tabla
+        tableWrapper = document.createElement('div');
+        tableWrapper.className = 'unified-table-wrapper';
+        tableWrapper.id = 'table-wrapper';
+        // Reemplazar el card con el nuevo contenedor
+        cardContainer.parentNode.replaceChild(tableWrapper, cardContainer);
+      }
+    }
+  }
+  
+  if (typeof refreshTable === 'function') {
+    refreshTable();
+  } else if (typeof updateTableContent === 'function') {
+    updateTableContent(window.location.href);
+        } else {
+    setTimeout(() => {
+      window.location.reload();
+    }, 1500);
+  }
 }
 
-$(document).ready(function () {
-    const table = $('.datatable').DataTable({
-      language: {
-        info: "Mostrando _START_ de _END_ | Total _TOTAL_ producto(s)",
-        infoEmpty: "Sin productos para mostrar",
-        lengthMenu: "Mostrar _MENU_ productos",
-        search: "🔍 Buscar:",
-        zeroRecords: "No se encontraron resultados.",
-        infoFiltered: "(filtrado de un total de _MAX_ producto(s))",
-        paginate: {
-          first: '',
-          last: '',
-          next: '',
-          previous: ''
-        }
-      },
-      dom: 'lrtip',
-      pageLength: 10,
-      lengthMenu: [5, 10, 15, 25],
-      columnDefs: [
-        { orderable: false, targets: -1 }
-      ],
-      pagingType: 'full_numbers'
-    });
-  
-    $('#buscarProducto').on('keyup', function () {
-      table.search(this.value).draw();
-    });
-  });
+// La tabla ahora se maneja con unified-table.js que proporciona búsqueda, ordenamiento y paginación del lado del servidor
   
 // Script para el escaneo de códigos (igual que compras/ventas/categoría)
 (function() {

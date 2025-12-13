@@ -30,7 +30,7 @@
   background: #05070a !important;
   background-color: #05070a !important;
 }
-[data-theme="dark"] .card,
+[data-theme="dark"] .card:not(.shadow-lg):not(.shadow-sm):not(.shadow):not(.shadow-none),
 [data-theme="dark"] .card-body,
 [data-theme="dark"] .table,
 [data-theme="dark"] .modal-content,
@@ -42,6 +42,18 @@
   background-color: #282828 !important;
   box-shadow: 0 2px 16px -6px rgba(30,33,37,0.25) !important;
   color: #fff !important;
+}
+
+/* Respetar las sombras de Bootstrap en modo oscuro */
+[data-theme="dark"] .card.shadow-lg {
+  background: #282828 !important;
+  background-color: #282828 !important;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.5) !important;
+  color: #fff !important;
+}
+
+[data-theme="dark"] .card.shadow-lg:hover {
+  box-shadow: 0 1.25rem 3.5rem rgba(0, 0, 0, 0.6) !important;
 }
 
 /* Forzar fondo blanco y texto oscuro en todos los buscadores del sistema */
@@ -277,12 +289,23 @@
 [data-theme="dark"] .modal-body input[type="email"],
 [data-theme="dark"] .modal-body input[type="password"],
 [data-theme="dark"] .modal-body textarea,
-[data-theme="dark"] .modal-body select,
-[data-theme="dark"] .modal-body .form-control,
-[data-theme="dark"] .modal-body .form-select {
-  background: #23272b !important;
+[data-theme="dark"] .modal-body .form-control {
+  background-color: #23272b !important;
   color: #fff !important;
   border: 2px solid #444 !important;
+}
+
+/* Hacer visible la flecha del select en modo oscuro - GLOBAL */
+[data-theme="dark"] .form-select,
+[data-theme="dark"] select.form-select,
+[data-theme="dark"] .modal-body .form-select,
+[data-theme="dark"] .modal-body select {
+  background-color: #23272b !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 16px 12px !important;
+  color: #fff !important;
 }
 
 [data-theme="dark"] .modal-body input[type="text"]:focus,
@@ -291,10 +314,17 @@
 [data-theme="dark"] .modal-body input[type="email"]:focus,
 [data-theme="dark"] .modal-body input[type="password"]:focus,
 [data-theme="dark"] .modal-body textarea:focus,
+[data-theme="dark"] .modal-body .form-control:focus {
+  background-color: #23272b !important;
+  color: #fff !important;
+  border-color: #444 !important;
+  box-shadow: 0 0 0 0.2rem rgba(68, 68, 68, 0.25) !important;
+  outline: none !important;
+}
+
 [data-theme="dark"] .modal-body select:focus,
-[data-theme="dark"] .modal-body .form-control:focus,
 [data-theme="dark"] .modal-body .form-select:focus {
-  background: #23272b !important;
+  background-color: #23272b !important;
   color: #fff !important;
   border-color: #444 !important;
   box-shadow: 0 0 0 0.2rem rgba(68, 68, 68, 0.25) !important;
@@ -336,6 +366,15 @@
 
 [data-theme="dark"] .modal-body strong {
   color: #fff !important;
+}
+
+/* Excepción: mantener colores originales en alert-info dentro de modales */
+[data-theme="dark"] .modal-body .alert-info strong {
+  color: #0c5460 !important;
+}
+
+[data-theme="dark"] .modal-body .alert-info i {
+  color: #0c5460 !important;
 }
 
 [data-theme="dark"] .modal-body ul li {
@@ -822,6 +861,143 @@ form .form-select.form-select-sm:focus {
   transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !important;
 }
 
+/* ============================================
+   ESTILOS DE BOTONES EN MODO OSCURO
+   Mejorar visibilidad de bordes
+   ============================================ */
+
+/* Reset general para todos los botones outline en modo oscuro */
+[data-theme="dark"] .btn[class*="btn-outline"] {
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
+  -moz-box-shadow: none !important;
+  outline: none !important;
+  background-image: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+}
+
+[data-theme="dark"] .btn[class*="btn-outline"]:hover,
+[data-theme="dark"] .btn[class*="btn-outline"]:focus,
+[data-theme="dark"] .btn[class*="btn-outline"]:active {
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
+  -moz-box-shadow: none !important;
+  outline: none !important;
+  background-image: none !important;
+}
+
+/* Botones outline en modo oscuro - usar fondo sólido oscuro para evitar anti-aliasing */
+[data-theme="dark"] .btn-outline-primary {
+  color: #60a5fa !important;
+  border: 1px solid #60a5fa !important;
+  background-color: #1f2937 !important;
+}
+
+[data-theme="dark"] .btn-outline-primary:hover {
+  color: #fff !important;
+  background-color: #3b82f6 !important;
+  border: 1px solid #3b82f6 !important;
+}
+
+[data-theme="dark"] .btn-outline-secondary {
+  color: #9ca3af !important;
+  border: 1px solid #6b7280 !important;
+  background-color: #1f2937 !important;
+}
+
+[data-theme="dark"] .btn-outline-secondary:hover {
+  color: #fff !important;
+  background-color: #4b5563 !important;
+  border: 1px solid #4b5563 !important;
+}
+
+[data-theme="dark"] .btn-outline-success {
+  color: #34d399 !important;
+  border: 1px solid #34d399 !important;
+  background-color: #1f2937 !important;
+}
+
+[data-theme="dark"] .btn-outline-success:hover {
+  color: #fff !important;
+  background-color: #10b981 !important;
+  border: 1px solid #10b981 !important;
+}
+
+[data-theme="dark"] .btn-outline-danger {
+  color: #f87171 !important;
+  border: 1px solid #f87171 !important;
+  background-color: #1f2937 !important;
+}
+
+[data-theme="dark"] .btn-outline-danger:hover {
+  color: #fff !important;
+  background-color: #ef4444 !important;
+  border: 1px solid #ef4444 !important;
+}
+
+[data-theme="dark"] .btn-outline-warning {
+  color: #fbbf24 !important;
+  border: 1px solid #fbbf24 !important;
+  background-color: #1f2937 !important;
+}
+
+[data-theme="dark"] .btn-outline-warning:hover {
+  color: #000 !important;
+  background-color: #f59e0b !important;
+  border: 1px solid #f59e0b !important;
+}
+
+[data-theme="dark"] .btn-outline-info {
+  color: #22d3ee !important;
+  border: 1px solid #22d3ee !important;
+  background-color: #1f2937 !important;
+}
+
+[data-theme="dark"] .btn-outline-info:hover {
+  color: #000 !important;
+  background-color: #06b6d4 !important;
+  border: 1px solid #06b6d4 !important;
+}
+
+/* Botones sólidos en modo oscuro - mantener colores originales de Bootstrap */
+/* Solo ajustar btn-secondary para mejor visibilidad */
+[data-theme="dark"] .btn-secondary {
+  background-color: #6c757d !important;
+  border: 1px solid #6c757d !important;
+  color: #fff !important;
+}
+
+[data-theme="dark"] .btn-secondary:hover {
+  background-color: #5c636a !important;
+  border: 1px solid #565e64 !important;
+}
+
+/* Botón de cerrar sesión en topbar - modo oscuro */
+[data-theme="dark"] .topbar a[href*="logout"] {
+  border: 1px solid #6b7280 !important;
+  color: #e5e7eb !important;
+  background-color: #374151 !important;
+}
+
+[data-theme="dark"] .topbar a[href*="logout"]:hover {
+  background-color: #4b5563 !important;
+  border: 1px solid #9ca3af !important;
+  color: #fff !important;
+}
+
+/* Botón de tema en topbar - modo oscuro */
+[data-theme="dark"] #themeToggle {
+  border: 1px solid #6b7280 !important;
+  color: #e5e7eb !important;
+  background-color: #374151 !important;
+}
+
+[data-theme="dark"] #themeToggle:hover {
+  background-color: #4b5563 !important;
+  border: 1px solid #9ca3af !important;
+}
+
 /* Badges con bordes redondeados */
 [data-theme="dark"] .badge {
   border-radius: 6px !important;
@@ -863,6 +1039,17 @@ form .form-select.form-select-sm:focus {
 
 [data-theme="dark"] .accordion-button.collapsed {
   border-radius: 12px !important;
+}
+
+/* Flecha del acordeón en blanco para modo oscuro */
+[data-theme="dark"] .accordion-button::after {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ffffff'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e") !important;
+  filter: none !important;
+}
+
+[data-theme="dark"] .accordion-button:not(.collapsed)::after {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ffffff'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e") !important;
+  filter: none !important;
 }
 
 [data-theme="dark"] .accordion-body {

@@ -38,18 +38,30 @@ def main(request):
                 mov.fecha = v.fecha
                 movimientos.append(mov)
 
-    # Filtrar movimientos de la semana actual
-    hoy = datetime.now().date()
-    inicio_semana = hoy - timedelta(days=hoy.weekday())  # Lunes
-    fin_semana = inicio_semana + timedelta(days=6)       # Domingo
-    movimientos = [m for m in movimientos if inicio_semana <= m.fecha.date() <= fin_semana]
+    # Ordenar todos los movimientos por fecha (más recientes primero)
     movimientos.sort(key=attrgetter('fecha'), reverse=True)
-    # Ya no se limita a 10
+    # Limitar a los últimos 10 movimientos
+    movimientos = movimientos[:10]
 
-    # Productos con stock actual menor que su stock mínimo
+    # Productos sin stock (stock_actual <= 0)
+    productos_sin_stock = Producto.objects.filter(
+        models.Q(stock_actual__isnull=True) | models.Q(stock_actual__lte=0)
+    )
+    
+    # Productos con poco stock (stock_actual <= stock_minimo y stock_actual > 0)
+    productos_poco_stock = Producto.objects.filter(
+        stock_minimo__isnull=False,
+        stock_actual__lte=models.F('stock_minimo'),
+        stock_actual__gt=0
+    )
+    
+    # Productos con stock bajo (solo poco stock, EXCLUYENDO sin stock)
+    # Los productos sin stock (stock = 0) solo se cuentan como agotados
+    from django.db.models import Q
     productos_bajo_stock = Producto.objects.filter(
         stock_minimo__isnull=False,
-        stock_actual__lt=models.F('stock_minimo')
+        stock_actual__lte=models.F('stock_minimo'),
+        stock_actual__gt=0  # Excluir productos con stock = 0
     )
     
     # Productos agotados (stock = 0)
@@ -60,6 +72,8 @@ def main(request):
         'nombre_usuario': nombre_usuario,
         'movimientos': movimientos,
         'productos_bajo_stock': productos_bajo_stock,
+        'productos_sin_stock': productos_sin_stock,
+        'productos_poco_stock': productos_poco_stock,
         'productos_agotados': productos_agotados,
     })
 

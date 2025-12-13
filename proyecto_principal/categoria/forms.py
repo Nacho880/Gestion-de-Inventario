@@ -7,14 +7,14 @@ class CategoriaForm(forms.ModelForm):
         fields = ['nombre', 'descripcion']
         widgets = {
             'nombre': forms.TextInput(attrs={
-                'maxlength': 100,
-                'placeholder': 'Nombre de la categoría (máximo 100 caracteres)',
+                'maxlength': 50,
+                'placeholder': 'Nombre de la categoría (máximo 50 caracteres)',
                 'class': 'form-control'
             }),
             'descripcion': forms.Textarea(attrs={
                 'rows': 4,
-                'maxlength': 1000,
-                'placeholder': 'Descripción de la categoría (máximo 1000 caracteres)',
+                'maxlength': 200,
+                'placeholder': 'Descripción de la categoría (máximo 200 caracteres)',
                 'class': 'form-control'
             }),
         }
@@ -23,8 +23,8 @@ class CategoriaForm(forms.ModelForm):
         nombre = self.cleaned_data['nombre'].strip()
         
         # Validar longitud
-        if len(nombre) > 100:
-            raise forms.ValidationError('El nombre no puede exceder los 100 caracteres.')
+        if len(nombre) > 50:
+            raise forms.ValidationError('El nombre no puede exceder los 50 caracteres.')
         
         # Validar que no esté vacío
         if not nombre:
@@ -43,7 +43,7 @@ class CategoriaForm(forms.ModelForm):
         descripcion = self.cleaned_data.get('descripcion', '').strip()
         
         # Validar longitud
-        if descripcion and len(descripcion) > 1000:
-            raise forms.ValidationError('La descripción no puede exceder los 1000 caracteres.')
+        if descripcion and len(descripcion) > 200:
+            raise forms.ValidationError('La descripción no puede exceder los 200 caracteres.')
         
         return descripcion

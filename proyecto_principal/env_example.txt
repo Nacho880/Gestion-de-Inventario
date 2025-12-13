@@ -1,0 +1,30 @@
+# ============================================
+# CONFIGURACIÓN DE DJANGO - GESTIÓN DE INVENTARIO
+# ============================================
+# Copia este archivo como .env y configura tus valores
+
+# Genera una nueva SECRET_KEY con:
+# python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+SECRET_KEY=django-insecure-tu-nueva-secret-key-aqui
+
+# ============================================
+# CONFIGURACIÓN DE BASE DE DATOS MYSQL
+# ============================================
+# Configura los siguientes valores según tu servidor MySQL
+DB_NAME=gestion_inventario
+DB_USER=root
+DB_PASSWORD=tu_contraseña_mysql
+DB_HOST=localhost
+DB_PORT=3306
+
+# ============================================
+# CONFIGURACIÓN DE CORREO (Opcional)
+# ============================================
+EMAIL_HOST_USER=tu-email@gmail.com
+EMAIL_HOST_PASSWORD=tu-password-de-aplicacion-aqui
+
+# ============================================
+# CONFIGURACIÓN DE DEBUG
+# ============================================
+# Cambia a False en producción
+DEBUG=True 

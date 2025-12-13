@@ -1,11 +1,20 @@
 // Mejoras para DataTables - Paginación inteligente y diseño mejorado
 $(document).ready(function() {
+  // Función helper para generar infoCallback
+  function createInfoCallback(entityName) {
+    return function(settings, start, end, max, total, pre) {
+      const pageLength = settings._iDisplayLength;
+      const currentPage = Math.floor(start / pageLength) + 1;
+      const totalPages = Math.ceil(total / pageLength);
+      return `Página ${currentPage} de ${totalPages} | Total ${total} ${entityName}`;
+    };
+  }
+
   // Configuración base mejorada para DataTables
   const dataTableConfig = {
     // Configuración de idioma mejorada
     language: {
-      info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
-      infoEmpty: "Mostrando 0 a 0 de 0 registros",
+      infoEmpty: "Sin registros para mostrar",
       infoFiltered: "(filtrado de _MAX_ registros totales)",
       lengthMenu: "Mostrar _MENU_ registros",
       search: "🔍 Buscar:",
@@ -20,6 +29,8 @@ $(document).ready(function() {
       loadingRecords: "Cargando...",
       emptyTable: "No hay datos disponibles en la tabla"
     },
+    // Callback para el formato de información
+    infoCallback: createInfoCallback("registro(s)"),
     
     // Configuración de paginación inteligente
     pageLength: 10,
@@ -167,12 +178,12 @@ $(document).ready(function() {
       customConfig = {
         language: {
           ...dataTableConfig.language,
-          info: "Mostrando _START_ a _END_ de _TOTAL_ producto(s)",
-          infoEmpty: "Mostrando 0 a 0 de 0 producto(s)",
+          infoEmpty: "Sin productos para mostrar",
           infoFiltered: "(filtrado de _MAX_ producto(s) totales)",
           lengthMenu: "Mostrar _MENU_ producto(s)",
           zeroRecords: "No se encontraron productos coincidentes"
         },
+        infoCallback: createInfoCallback("producto(s)"),
         columnDefs: [
           { orderable: false, targets: [2, 7] }
         ]
@@ -181,12 +192,12 @@ $(document).ready(function() {
       customConfig = {
         language: {
           ...dataTableConfig.language,
-          info: "Mostrando _START_ a _END_ de _TOTAL_ proveedor(es)",
-          infoEmpty: "Mostrando 0 a 0 de 0 proveedor(es)",
+          infoEmpty: "Sin proveedores para mostrar",
           infoFiltered: "(filtrado de _MAX_ proveedor(es) totales)",
           lengthMenu: "Mostrar _MENU_ proveedor(es)",
           zeroRecords: "No se encontraron proveedores coincidentes"
         },
+        infoCallback: createInfoCallback("proveedor(es)"),
         columnDefs: [
           { orderable: false, targets: [1, 2, 7] }
         ]
@@ -196,12 +207,12 @@ $(document).ready(function() {
       customConfig = {
         language: {
           ...dataTableConfig.language,
-          info: "Mostrando _START_ a _END_ de _TOTAL_ categoría(s)",
-          infoEmpty: "Mostrando 0 a 0 de 0 categoría(s)",
+          infoEmpty: "Sin categorías para mostrar",
           infoFiltered: "(filtrado de _MAX_ categoría(s) totales)",
           lengthMenu: "Mostrar _MENU_ categoría(s)",
           zeroRecords: "No se encontraron categorías coincidentes"
         },
+        infoCallback: createInfoCallback("categoría(s)"),
         columnDefs: [
           { orderable: false, targets: [1, 2] }
         ]
@@ -210,12 +221,12 @@ $(document).ready(function() {
       customConfig = {
         language: {
           ...dataTableConfig.language,
-          info: "Mostrando _START_ a _END_ de _TOTAL_ compra(s)",
-          infoEmpty: "Mostrando 0 a 0 de 0 compra(s)",
+          infoEmpty: "Sin compras para mostrar",
           infoFiltered: "(filtrado de _MAX_ compra(s) totales)",
           lengthMenu: "Mostrar _MENU_ compra(s)",
           zeroRecords: "No se encontraron compras coincidentes"
         },
+        infoCallback: createInfoCallback("compra(s)"),
         columnDefs: [
           { orderable: false, targets: [1, 2, 7] }
         ]
@@ -224,12 +235,12 @@ $(document).ready(function() {
       customConfig = {
         language: {
           ...dataTableConfig.language,
-          info: "Mostrando _START_ a _END_ de _TOTAL_ venta(s)",
-          infoEmpty: "Mostrando 0 a 0 de 0 venta(s)",
+          infoEmpty: "Sin ventas para mostrar",
           infoFiltered: "(filtrado de _MAX_ venta(s) totales)",
           lengthMenu: "Mostrar _MENU_ venta(s)",
           zeroRecords: "No se encontraron ventas coincidentes"
         },
+        infoCallback: createInfoCallback("venta(s)"),
         columnDefs: [
           { orderable: false, targets: [1, 2, 7] }
         ]
@@ -238,12 +249,12 @@ $(document).ready(function() {
       customConfig = {
         language: {
           ...dataTableConfig.language,
-          info: "Mostrando _START_ a _END_ de _TOTAL_ perfil(es)",
-          infoEmpty: "Mostrando 0 a 0 de 0 perfil(es)",
+          infoEmpty: "Sin perfiles para mostrar",
           infoFiltered: "(filtrado de _MAX_ perfil(es) totales)",
           lengthMenu: "Mostrar _MENU_ perfil(es)",
           zeroRecords: "No se encontraron perfiles coincidentes"
         },
+        infoCallback: createInfoCallback("perfil(es)"),
         columnDefs: [
           { orderable: false, targets: [2] }
         ]

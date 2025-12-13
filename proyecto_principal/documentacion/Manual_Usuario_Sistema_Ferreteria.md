@@ -366,7 +366,7 @@ El panel principal es tu punto de entrada al sistema. Aquí encontrarás:
 ### **Reporte de inventario**
 - **Stock actual**: Cantidad de cada producto
 - **Productos con stock bajo**: Productos que necesitan reposición
-- **Movimientos de stock**: Entradas y salidas de productos
+- **Movimientos de stock**: Compras y ventas de productos
 - **Valor del inventario**: Valor total del stock
 
 ### **Reporte de compras**

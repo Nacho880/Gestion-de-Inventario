@@ -13,43 +13,11 @@ $(document).ready(function () {
   });
 });
 
-$(document).ready(function () {
-  const table = $('.datatable').DataTable({
-    language: {
-      info: "Mostrando _START_ de _END_ | Total _TOTAL_ producto(s)",
-      infoEmpty: "Sin productos para mostrar",
-      lengthMenu: "Mostrar _MENU_ productos",
-      search: "🔍 Buscar:",
-      zeroRecords: "No se encontraron resultados.",
-      infoFiltered: "(filtrado de un total de _MAX_ producto(s))",
-      paginate: {
-        first: '',
-        last: '',
-        next: '',
-        previous: ''
-      }
-    },
-    dom: 'lrtip',
-    pageLength: 10,
-    lengthMenu: [5, 10, 15, 25],
-    columnDefs: [
-      { orderable: false, targets: -1 }
-    ],
-    pagingType: 'full_numbers'
-  });
-
-  $('#buscarProducto').on('keyup', function () {
-    // Buscar solo en las columnas de nombre, marca y código SKU
-    $('.datatable').DataTable().columns([0,1,2]).search(this.value).draw();
-  });
-});
-
-// Configuración global para la paginación de DataTables
-$.fn.DataTable.ext.pager.numbers_length = 5;
+// DataTables ya no se usa, el sistema unificado maneja la tabla
+// La búsqueda se maneja mediante el sistema unificado (unified-table.js)
 
 // Función para mostrar mensaje en página (igual que en categorías)
 function mostrarMensajeEnPagina(mensaje, tipo) {
-  console.log('Mostrando notificación push:', mensaje, tipo);
   
   // Crear el contenedor de notificaciones si no existe
   let notificationContainer = document.getElementById('notification-container');
@@ -69,31 +37,33 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
     document.body.appendChild(notificationContainer);
   }
   
-  // Crear la notificación
+  // Crear la notificación (diseño minimalista y pequeño)
   const notification = document.createElement('div');
   notification.className = 'notification';
   notification.style.cssText = `
-    background: ${tipo === 'danger' ? '#dc3545' : '#198754'};
-    color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    background: ${tipo === 'danger' ? '#f8d7da' : '#d1e7dd'};
+    color: ${tipo === 'danger' ? '#721c24' : '#0f5132'};
+    padding: 10px 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid ${tipo === 'danger' ? '#f5c2c7' : '#badbcc'};
     transform: translateX(400px);
     transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     position: relative;
     overflow: hidden;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 13px;
   `;
   
-  // Agregar barra de progreso
+  // Agregar barra de progreso (más sutil)
   const progressBar = document.createElement('div');
   progressBar.style.cssText = `
     position: absolute;
     bottom: 0;
     left: 0;
-    height: 3px;
-    background: rgba(255,255,255,0.3);
+    height: 2px;
+    background: ${tipo === 'danger' ? 'rgba(114, 28, 36, 0.2)' : 'rgba(15, 81, 50, 0.2)'};
     width: 100%;
     transform: scaleX(1);
     transform-origin: left;
@@ -102,16 +72,16 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
   
   notification.appendChild(progressBar);
   
-  // Contenido de la notificación
+  // Contenido de la notificación (minimalista)
   notification.innerHTML += `
-    <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
       <div style="flex: 1;">
-        <div style="font-size: 16px; font-weight: 600; text-align: center;">
+        <div style="font-size: 13px; font-weight: 400; text-align: center; line-height: 1.4;">
           ${mensaje}
         </div>
       </div>
       <button onclick="this.parentElement.parentElement.remove()" 
-              style="background: none; border: none; color: white; font-size: 18px; cursor: pointer; padding: 0; margin-left: 12px; opacity: 0.7; transition: opacity 0.2s;">
+              style="background: none; border: none; color: ${tipo === 'danger' ? '#721c24' : '#0f5132'}; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
         ×
       </button>
     </div>
@@ -142,21 +112,22 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
     }
   }, 3000);
   
-  // Efecto hover
+  // Efecto hover (más sutil)
   notification.addEventListener('mouseenter', () => {
-    notification.style.transform = 'translateX(0) scale(1.02)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 12px rgba(0,0,0,0.15)';
     progressBar.style.transition = 'none';
   });
   
   notification.addEventListener('mouseleave', () => {
-    notification.style.transform = 'translateX(0) scale(1)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
     progressBar.style.transition = 'transform 3s linear';
   });
 }
 
 // Función para mostrar mensaje con botón deshacer (igual que en categorías)
 function mostrarMensajeConDeshacer(mensaje, productoId, categoriaId) {
-  console.log('Mostrando mensaje con deshacer:', mensaje, productoId, categoriaId);
   
   // Crear el contenedor de notificaciones si no existe
   let notificationContainer = document.getElementById('notification-container');
@@ -165,42 +136,44 @@ function mostrarMensajeConDeshacer(mensaje, productoId, categoriaId) {
     notificationContainer.id = 'notification-container';
     notificationContainer.style.cssText = `
       position: fixed;
-      top: 20px;
-      right: 20px;
+      top: 16px;
+      right: 16px;
       z-index: 9999;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      max-width: 350px;
+      gap: 8px;
+      max-width: 320px;
     `;
     document.body.appendChild(notificationContainer);
   }
   
-  // Crear la notificación con botón deshacer
+  // Crear la notificación con botón deshacer (diseño minimalista)
   const notification = document.createElement('div');
   notification.className = 'notification';
   notification.style.cssText = `
-    background: #dc3545;
-    color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    background: #f8d7da;
+    color: #721c24;
+    padding: 10px 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid #f5c2c7;
     transform: translateX(400px);
     transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     position: relative;
     overflow: hidden;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 13px;
   `;
   
-  // Agregar barra de progreso
+  // Agregar barra de progreso (más sutil)
   const progressBar = document.createElement('div');
   progressBar.style.cssText = `
     position: absolute;
     bottom: 0;
     left: 0;
-    height: 3px;
-    background: rgba(255,255,255,0.3);
+    height: 2px;
+    background: rgba(114, 28, 36, 0.2);
     width: 100%;
     transform: scaleX(1);
     transform-origin: left;
@@ -209,23 +182,23 @@ function mostrarMensajeConDeshacer(mensaje, productoId, categoriaId) {
   
   notification.appendChild(progressBar);
   
-  // Contenido de la notificación con botón deshacer
+  // Contenido de la notificación con botón deshacer (minimalista)
   notification.innerHTML += `
-    <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
       <div style="flex: 1;">
-        <div style="font-size: 16px; font-weight: 600; margin-bottom: 8px; text-align: center;">
+        <div style="font-size: 13px; font-weight: 400; margin-bottom: 6px; text-align: center; line-height: 1.4;">
           ${mensaje}
         </div>
         <div style="text-align: center;">
           <button id="btnDeshacerEliminacion" 
                   onclick="restaurarProductoCategoria(${categoriaId}, ${productoId}, this)" 
-                  style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; transition: all 0.2s; font-weight: 500;">
+                  style="background: rgba(114, 28, 36, 0.1); border: 1px solid rgba(114, 28, 36, 0.2); color: #721c24; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; transition: all 0.2s; font-weight: 400;">
             Deshacer
           </button>
         </div>
       </div>
       <button onclick="this.parentElement.parentElement.remove()" 
-              style="background: none; border: none; color: white; font-size: 18px; cursor: pointer; padding: 0; margin-left: 12px; opacity: 0.7; transition: opacity 0.2s;">
+              style="background: none; border: none; color: #721c24; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
         ×
       </button>
     </div>
@@ -256,14 +229,16 @@ function mostrarMensajeConDeshacer(mensaje, productoId, categoriaId) {
     }
   }, 10000);
   
-  // Efecto hover
+  // Efecto hover (más sutil)
   notification.addEventListener('mouseenter', () => {
-    notification.style.transform = 'translateX(0) scale(1.02)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 12px rgba(0,0,0,0.15)';
     progressBar.style.transition = 'none';
   });
   
   notification.addEventListener('mouseleave', () => {
-    notification.style.transform = 'translateX(0) scale(1)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
     progressBar.style.transition = 'transform 10s linear';
   });
 }
@@ -323,58 +298,31 @@ function restaurarProductoCategoria(categoriaId, productoId, button) {
             </div>
           `);
           
-          // Inicializar DataTable
-          setTimeout(() => {
-            if (!$.fn.DataTable.isDataTable('.datatable')) {
-              const table = $('.datatable').DataTable({
-                language: {
-                  info: "Mostrando _START_ de _END_ | Total _TOTAL_ producto(s)",
-                  infoEmpty: "Sin productos para mostrar",
-                  lengthMenu: "Mostrar _MENU_ productos",
-                  search: "🔍 Buscar:",
-                  zeroRecords: "No se encontraron resultados.",
-                  infoFiltered: "(filtrado de un total de _MAX_ producto(s))",
-                  paginate: {
-                    first: '',
-                    last: '',
-                    next: '',
-                    previous: ''
-                  }
-                },
-                dom: 'lrtip',
-                pageLength: 10,
-                lengthMenu: [5, 10, 15, 25],
-                columnDefs: [
-                  { orderable: false, targets: -1 }
-                ],
-                pagingType: 'full_numbers'
-              });
+          // Usar el sistema unificado para actualizar la tabla
+          if (typeof refreshTable === 'function') {
+            refreshTable();
+          } else if (typeof updateTableContent === 'function') {
+            updateTableContent(window.location.href);
+          } else {
+            window.location.reload();
             }
-          }, 100);
         }
       }
       
-      // Restaurar la fila en la tabla
-      const nuevaFila = $(productoEliminado.filaHtml);
-      // Buscar la tabla y agregar la fila al final del tbody
-      const tbody = $('.datatable tbody');
-      if (tbody.length > 0) {
-        tbody.append(nuevaFila);
-        // Asegurar que la fila sea visible
-        nuevaFila.show();
-        
-        // Si DataTable existe, redibujar
-        if ($.fn.DataTable.isDataTable('.datatable')) {
-          $('.datatable').DataTable().draw();
-        }
+      // Usar el sistema unificado para actualizar la tabla
+      if (typeof refreshTable === 'function') {
+        refreshTable();
+      } else if (typeof updateTableContent === 'function') {
+        updateTableContent(window.location.href);
       } else {
         // Si no encuentra la tabla con clase específica, buscar cualquier tabla
         $('table tbody').first().append(nuevaFila);
         nuevaFila.show();
       }
       
-      // Mostrar mensaje de restauración exitosa
-      mostrarMensajeEnPagina('Producto restaurado correctamente.', 'success');
+      // Mostrar mensaje de restauración exitosa (usar mensaje del servidor si está disponible)
+      const mensajeRestauracion = data.message || 'Producto restaurado correctamente.';
+      mostrarMensajeEnPagina(mensajeRestauracion, 'success');
       
       // Limpiar datos del sessionStorage
       sessionStorage.removeItem('productoEliminado');
@@ -429,10 +377,11 @@ $(document).ready(function() {
         $('#deleteCategoryModal').modal('hide');
         
         // Guardar datos del producto eliminado en sessionStorage para poder restaurarlo
+        const nombreProducto = $('#deleteCategoryName').text();
         const productoEliminado = {
           id: idProductoEliminar,
           categoriaId: idCategoriaEliminar,
-          nombre: $('#deleteCategoryName').text(),
+          nombre: nombreProducto,
           filaHtml: filaProducto.prop('outerHTML'),
           timestamp: new Date().getTime()
         };
@@ -456,8 +405,9 @@ $(document).ready(function() {
           }
         }
         
-        // Mostrar mensaje de éxito con opción de deshacer
-        mostrarMensajeConDeshacer('Producto eliminado de la categoría exitosamente.', idProductoEliminar, idCategoriaEliminar);
+        // Mostrar mensaje de éxito con opción de deshacer (usar mensaje del servidor o construir uno)
+        const mensaje = data.message || `El producto <strong>${nombreProducto}</strong> fue eliminado de la categoría.`;
+        mostrarMensajeConDeshacer(mensaje, idProductoEliminar, idCategoriaEliminar);
         
         // Actualizar la lista de productos disponibles en el modal
         actualizarListaProductosDisponibles(idCategoriaEliminar);
@@ -536,27 +486,33 @@ if (addProductForm) {
         // Limpiar el formulario
         addProductForm.reset();
       } else if (data && data.message) {
-        // Error con mensaje
-        mostrarMensajeEnPagina(data.message, 'danger');
+        // Error con mensaje - mostrar solo en el modal, no arriba a la derecha
+        const errorMsg = document.getElementById('addProductoErrorMsg');
+        if (errorMsg) {
+          errorMsg.innerHTML = data.message;
+          errorMsg.classList.remove('d-none');
+        }
       } else {
-        // Si no hay datos o la respuesta no es JSON, cerrar modal y mostrar advertencia
-        const modal = bootstrap.Modal.getInstance(document.getElementById('agregarProductoModal'));
-        if (modal) modal.hide();
-        mostrarMensajeEnPagina('Producto agregado, pero hubo un problema al procesar la respuesta.', 'warning');
-        // Actualizar la tabla por si acaso
-        actualizarTablaProductos();
+        // Si no hay datos o la respuesta no es JSON, mostrar error en el modal
+        const errorMsg = document.getElementById('addProductoErrorMsg');
+        if (errorMsg) {
+          errorMsg.innerHTML = 'Hubo un problema al procesar la respuesta.';
+          errorMsg.classList.remove('d-none');
+        }
       }
       // Restaurar botón
       submitButton.disabled = false;
       submitButton.innerHTML = originalText;
     })
     .catch(error => {
-      // Si hay error, cerrar el modal y restaurar el botón
-      const modal = bootstrap.Modal.getInstance(document.getElementById('agregarProductoModal'));
-      if (modal) modal.hide();
+      // Si hay error, mostrar en el modal, no cerrar y restaurar el botón
+      const errorMsg = document.getElementById('addProductoErrorMsg');
+      if (errorMsg) {
+        errorMsg.innerHTML = 'Error inesperado al agregar el producto.';
+        errorMsg.classList.remove('d-none');
+      }
       submitButton.disabled = false;
       submitButton.innerHTML = originalText;
-      mostrarMensajeEnPagina('Error inesperado al agregar el producto.', 'danger');
     });
     return false;
   });
@@ -660,38 +616,29 @@ function actualizarTablaProductos(productoAgregado = null) {
         mensajeNoProductosEnContenedor.remove();
       }
       
-      // Destruir DataTables existente si existe
-      if ($.fn.DataTable.isDataTable('.datatable')) {
-        $('.datatable').DataTable().destroy();
+      // Usar el sistema unificado para actualizar la tabla
+      if (typeof refreshTable === 'function') {
+        refreshTable();
+        return;
+      } else if (typeof updateTableContent === 'function') {
+        updateTableContent(window.location.href);
+        return;
       }
       
-      // Crear la estructura completa de la tabla
-      const tablaHTML = `
-        <div class="table-responsive">
-          <table class="table datatable table-bordered table-striped table-hover align-middle" style="width: 100%;">
-            <thead class="table-dark">
-              <tr>
-                <th class="text-center">Nombre</th>
-                <th class="text-center">Marca</th>
-                <th class="text-center">Código SKU</th>
-                <th class="text-center">Stock</th>
-                <th class="text-center">Precio</th>
-                <th class="text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-            </tbody>
-          </table>
-        </div>
-      `;
-      
-      contenedorTabla.innerHTML = tablaHTML;
-      tabla = document.querySelector('.datatable tbody');
+      // Fallback: recargar la página
+      window.location.reload();
+      return;
       
       if (!tabla) {
+        if (typeof refreshTable === 'function') {
+          refreshTable();
+        } else if (typeof updateTableContent === 'function') {
+          updateTableContent(window.location.href);
+        } else {
         setTimeout(() => {
           window.location.reload();
         }, 1500);
+        }
         return;
       }
     }
@@ -710,121 +657,64 @@ function actualizarTablaProductos(productoAgregado = null) {
       }
       
       if (!categoriaId) {
+        if (typeof refreshTable === 'function') {
+          refreshTable();
+        } else if (typeof updateTableContent === 'function') {
+          updateTableContent(window.location.href);
+        } else {
         setTimeout(() => {
           window.location.reload();
         }, 1500);
+        }
         return;
       }
       
-      // Re-inicializar DataTable si es necesario
-      if ($.fn.DataTable.isDataTable('.datatable')) {
-        // Obtener la instancia de DataTable
-        const dataTable = $('.datatable').DataTable();
-        
-        // Agregar la nueva fila usando la API de DataTable
-        const nuevaFila = document.createElement('tr');
-        nuevaFila.innerHTML = `
-          <td class="text-center align-middle">
-            ${productoAgregado.nombre || '<span class="text-muted fst-italic">Sin nombre</span>'}
-          </td>
-          <td class="text-center align-middle">
-            ${productoAgregado.marca || '<span class="text-muted fst-italic">Sin marca</span>'}
-          </td>
-          <td class="text-center align-middle">
-            ${productoAgregado.codigo || '<span class="text-muted fst-italic">Sin código</span>'}
-          </td>
-          <td class="text-center align-middle">${productoAgregado.stock || 0} unidades</td>
-          <td class="text-center align-middle">$${(productoAgregado.precio || 0).toLocaleString()}</td>
-          <td class="text-center align-middle">
-            <button
-              type="button"
-              class="btn btn-sm btn-danger btn-delete-producto"
-              data-bs-toggle="modal"
-              data-bs-target="#deleteCategoryModal"
-              data-producto-id="${productoAgregado.id}"
-              data-producto-nombre="${productoAgregado.nombre || 'Sin nombre'}"
-              data-categoria-id="${categoriaId}"
-              data-url="/categoria/${categoriaId}/productos/eliminar/${productoAgregado.id}/"
-              title="Eliminar producto"
-            >
-              <i class="bi bi-trash"></i>
-            </button>
-          </td>
-        `;
-        
-        dataTable.row.add(nuevaFila).draw();
-      } else {
-        // Agregar la fila manualmente primero
-        const nuevaFila = document.createElement('tr');
-        nuevaFila.innerHTML = `
-          <td class="text-center align-middle">
-            ${productoAgregado.nombre || '<span class="text-muted fst-italic">Sin nombre</span>'}
-          </td>
-          <td class="text-center align-middle">
-            ${productoAgregado.marca || '<span class="text-muted fst-italic">Sin marca</span>'}
-          </td>
-          <td class="text-center align-middle">
-            ${productoAgregado.codigo || '<span class="text-muted fst-italic">Sin código</span>'}
-          </td>
-          <td class="text-center align-middle">${productoAgregado.stock || 0} unidades</td>
-          <td class="text-center align-middle">$${(productoAgregado.precio || 0).toLocaleString()}</td>
-          <td class="text-center align-middle">
-            <button
-              type="button"
-              class="btn btn-sm btn-danger btn-delete-producto"
-              data-bs-toggle="modal"
-              data-bs-target="#deleteCategoryModal"
-              data-producto-id="${productoAgregado.id}"
-              data-producto-nombre="${productoAgregado.nombre || 'Sin nombre'}"
-              data-categoria-id="${categoriaId}"
-              data-url="/categoria/${categoriaId}/productos/eliminar/${productoAgregado.id}/"
-              title="Eliminar producto"
-            >
-              <i class="bi bi-trash"></i>
-            </button>
-          </td>
-        `;
-        
-        tabla.appendChild(nuevaFila);
-        
-        // Inicializar DataTable después de agregar la fila
-        setTimeout(() => {
-          if (!$.fn.DataTable.isDataTable('.datatable')) {
-            const table = $('.datatable').DataTable({
-              language: {
-                info: "Mostrando _START_ de _END_ | Total _TOTAL_ producto(s)",
-                infoEmpty: "Sin productos para mostrar",
-                lengthMenu: "Mostrar _MENU_ productos",
-                search: "🔍 Buscar:",
-                zeroRecords: "No se encontraron resultados.",
-                infoFiltered: "(filtrado de un total de _MAX_ producto(s))",
-                paginate: {
-                  first: '',
-                  last: '',
-                  next: '',
-                  previous: ''
-                }
-              },
-              dom: 'lrtip',
-              pageLength: 10,
-              lengthMenu: [5, 10, 15, 25],
-              columnDefs: [
-                { orderable: false, targets: -1 }
-              ],
-              pagingType: 'full_numbers'
-            });
-          }
-        }, 200);
+      // Usar el sistema unificado para actualizar la tabla
+      if (typeof refreshTable === 'function') {
+        refreshTable();
+        return;
+      } else if (typeof updateTableContent === 'function') {
+        updateTableContent(window.location.href);
+        return;
       }
       
+      // Fallback: recargar la página
+      window.location.reload();
       return;
     }
   }
   
-  // Si no tenemos datos del producto o no se pudo agregar, usar recarga
-  setTimeout(() => {
-    window.location.reload();
-  }, 1500);
+  // Si no tenemos datos del producto o no se pudo agregar, usar refreshTable
+  // Buscar el contenedor de la tabla
+  let tableWrapper = document.getElementById('table-wrapper') || document.querySelector('.unified-table-wrapper');
+  
+  // Si no existe el contenedor de la tabla, buscar el div con el mensaje "No hay productos"
+  if (!tableWrapper) {
+    // Buscar el div que contiene el mensaje de "No hay productos registrados"
+    const noDataCard = document.querySelector('.card.shadow-lg.border-0 .alert-info');
+    if (noDataCard) {
+      // Encontrar el contenedor padre (el card)
+      const cardContainer = noDataCard.closest('.card.shadow-lg.border-0');
+      if (cardContainer) {
+        // Crear el contenedor de la tabla
+        tableWrapper = document.createElement('div');
+        tableWrapper.className = 'unified-table-wrapper';
+        tableWrapper.id = 'table-wrapper';
+        // Reemplazar el card con el nuevo contenedor
+        cardContainer.parentNode.replaceChild(tableWrapper, cardContainer);
+      }
+    }
+  }
+  
+  if (typeof refreshTable === 'function') {
+    refreshTable();
+  } else if (typeof updateTableContent === 'function') {
+    updateTableContent(window.location.href);
+  } else {
+    setTimeout(() => {
+      window.location.reload();
+    }, 1500);
+  }
 }
 
 // --- Autocompletado para agregar producto a categoría ---
@@ -867,12 +757,20 @@ function actualizarTablaProductos(productoAgregado = null) {
     errorMsg.classList.add('d-none');
   }
 
-  function renderSuggestions(items) {
+  function renderSuggestions(items, hasQuery = false) {
     suggestions.innerHTML = '';
     if (!items.length) {
       suggestions.style.display = 'none';
+      // Si hay texto de búsqueda y no hay resultados, mostrar mensaje de error
+      if (hasQuery && input.value.trim().length > 0) {
+        showError('No existe ese producto.');
+      } else {
+        clearError();
+      }
       return;
     }
+    // Limpiar error si hay resultados
+    clearError();
     // Limitar a 5 resultados
     const limitedItems = items.slice(0, 5);
     // Ajustar el ancho del contenedor al del input
@@ -906,6 +804,11 @@ function actualizarTablaProductos(productoAgregado = null) {
     const q = input.value.trim();
     const categoriaId = getCategoriaId();
     
+    // Limpiar error si se borra el texto
+    if (q.length === 0) {
+      clearError();
+    }
+    
     // Mostrar todos los productos si no hay texto de búsqueda
     if (q.length === 0) {
       if (!categoriaId) {
@@ -918,7 +821,7 @@ function actualizarTablaProductos(productoAgregado = null) {
         .then(res => res.json())
         .then(data => {
           productos = data.results || [];
-          renderSuggestions(productos);
+          renderSuggestions(productos, false); // false porque no hay búsqueda activa
           hiddenId.value = '';
         })
         .catch(error => {
@@ -933,7 +836,7 @@ function actualizarTablaProductos(productoAgregado = null) {
       .then(res => res.json())
       .then(data => {
         productos = data.results || [];
-        renderSuggestions(productos);
+        renderSuggestions(productos, true); // Pasar true para indicar que hay una búsqueda activa
         if (productos.length === 1) {
           hiddenId.value = productos[0].id;
         } else {
@@ -942,6 +845,10 @@ function actualizarTablaProductos(productoAgregado = null) {
       })
       .catch(error => {
         console.error('Error al buscar productos:', error);
+        // Mostrar error si hay texto de búsqueda
+        if (q.length > 0) {
+          showError('No existe ese producto.');
+        }
       });
   }
 

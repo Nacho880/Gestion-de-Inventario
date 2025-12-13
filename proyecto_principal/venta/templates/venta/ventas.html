@@ -58,51 +58,7 @@
   color: #2575fc;
 }
 
-/* Forzar estilos de base_main para las tablas del acordeón */
-.accordion-body .table {
-  background: #23272b !important;
-  color: #f3f4f6 !important;
-  border-radius: 12px !important;
-  overflow: hidden !important;
-  box-shadow: 0 2px 12px -6px rgba(30, 33, 37, 0.13) !important;
-  border-collapse: collapse !important;
-  font-size: 0.95rem !important;
-  margin-bottom: 0 !important;
-}
-
-.accordion-body .table th, .accordion-body .table td {
-  border: 1px solid #3a3d43 !important;
-  padding: 0.38rem 0.8rem !important;
-  vertical-align: middle !important;
-}
-
-.accordion-body .table thead th {
-  background: linear-gradient(90deg, #31343b 0%, #2d3137 100%) !important;
-  color: #e5e7eb !important;
-  font-weight: 700 !important;
-  font-size: 1.01rem !important;
-  letter-spacing: 0.01em !important;
-  box-shadow: 0 2px 8px -4px rgba(30,33,37,0.10) !important;
-}
-
-.accordion-body .table thead th:first-child { border-top-left-radius: 12px !important; }
-.accordion-body .table thead th:last-child { border-top-right-radius: 12px !important; }
-
-.accordion-body .table tbody tr:hover {
-  background: #282c31 !important;
-  box-shadow: 0 2px 8px -6px #0002 !important;
-}
-
-.accordion-body .table-striped > tbody > tr:nth-of-type(odd) {
-  background-color: #24272c !important;
-}
-
-.accordion-body .table-striped > tbody > tr:nth-of-type(even) {
-  background-color: #23272b !important;
-}
-
-.accordion-body .table tbody tr:last-child td:first-child { border-bottom-left-radius: 12px !important; }
-.accordion-body .table tbody tr:last-child td:last-child { border-bottom-right-radius: 12px !important; }
+/* Los estilos de tablas están centralizados en tables.css */
 
 /* Animación suave al expandir/cerrar */
 .accordion-collapse {
@@ -143,11 +99,11 @@
   font-weight: bold;
   color: #2d2d2d;
   text-align: center;
-  border-radius: 6px;
+  border-radius: 6px !important;
   font-size: 1rem;
-  padding: 2px 0 2px 0;
-  height: 38px;
-  width: 48px !important;
+  padding: 2px 8px;
+  height: 32px;
+  width: 80px !important;
   margin: 0 auto;
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
@@ -175,6 +131,8 @@
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+
 </style>
 {% endblock %}
 
@@ -208,14 +166,12 @@
   </div>
 
   <div class="d-flex align-items-center gap-2">
-    <a href="{% url 'listar_reembolsos' %}" class="btn btn-outline-primary">
-      <i class="bi bi-arrow-return-left"></i> Ver reembolsos
+    <a href="{% url 'configurar_boleta' %}" class="btn btn-outline-primary" title="Configurar formato de boleta">
+      <i class="bi bi-receipt"></i> Configurar Boleta
     </a>
-
-    <a href="{% url 'configurar_boleta' %}" class="btn btn-outline-info">
-      <i class="bi bi-gear"></i> Configurar boleta
+    <a href="{% url 'lista_reembolsos' %}" class="btn btn-outline-info" title="Ver reembolsos">
+      <i class="bi bi-arrow-return-left"></i> Reembolsos
     </a>
-
     <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalEliminarVentas">
       <i class="bi bi-archive"></i> Limpiar historial de ventas
     </button>
@@ -227,40 +183,44 @@
   <!-- Carrito de Venta (Prioritario) -->
   <div class="card shadow-lg border-0 mb-4">
     <div class="card-header bg-gradient text-white fw-bold">
-      <i class="bi bi-cart3 me-2"></i>Carrito de Venta
+      <i class="bi bi-cart me-2"></i>Carrito de Venta
     </div>
     <div class="card-body">
       {% if carrito %}
         <div class="table-responsive mb-3">
-          <table class="table table-bordered align-middle text-center">
-            <thead class="table-light">
+          <table class="unified-table">
+            <thead>
               <tr>
-                <th>Producto</th>
-                <th>Cantidad</th>
-                <th>Precio unitario</th>
-                <th>Subtotal</th>
-                <th>Acciones</th>
+                <th class="text-left">Producto</th>
+                <th class="text-center">Stock actual</th>
+                <th class="text-center">Cantidad</th>
+                <th class="text-center">Precio unitario</th>
+                <th class="text-center">Subtotal</th>
+                <th class="text-center">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {% for item in carrito %}
               <tr>
-                <td>
+                <td class="text-left">
                   {% if item.producto.nombre and item.producto.nombre != '---' and item.producto.nombre != '—' and item.producto.nombre != '' %}
                     {{ item.producto.nombre }}
                   {% else %}
                     <span class="text-muted fst-italic">Sin nombre</span>
                   {% endif %}
                 </td>
-                <td>
-                  <form method="post" action="{% url 'editar_carrito' item.producto.id_producto %}" class="d-inline">
+                <td class="text-center">
+                  <span class="badge bg-info rounded-pill" style="border-radius: 50rem !important;">{{ item.producto.stock_actual }} {% if item.producto.stock_actual == 1 %}unidad{% else %}unid.{% endif %}</span>
+                </td>
+                <td class="text-center">
+                  <form method="post" action="{% url 'editar_carrito' item.producto.id_producto %}" class="d-inline edit-cantidad-form">
                     {% csrf_token %}
-                    <input type="number" name="cantidad" value="{{ item.cantidad }}" min="1" max="{{ item.producto.stock_actual }}" style="width: 60px;" class="form-control d-inline-block carrito-cantidad-input" onkeydown="return false;" required />
+                    <input type="number" name="cantidad" value="{{ item.cantidad }}" min="1" max="{{ item.producto.stock_actual }}" style="width: 80px;" class="form-control form-control-sm carrito-cantidad-input" required />
                   </form>
                 </td>
-                <td>${{ item.producto.precio_unitario|floatformat:0|intcomma }}</td>
-                <td>${{ item.subtotal|floatformat:0|intcomma }}</td>
-                <td>
+                <td class="text-center">${{ item.precio|default:item.producto.precio_unitario|floatformat:0|intcomma }}</td>
+                <td class="text-center">${{ item.subtotal|floatformat:0|intcomma }}</td>
+                <td class="text-center">
                   <form method="post" action="{% url 'eliminar_de_carrito' item.producto.id_producto %}" class="d-inline ms-1">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-sm btn-danger" title="Quitar del carrito"><i class="bi bi-x-circle"></i></button>
@@ -271,8 +231,9 @@
             </tbody>
             <tfoot>
               <tr>
-                <th colspan="3" class="text-end">Total</th>
-                <th colspan="2">${{ total_carrito|floatformat:0|intcomma }}</th>
+                <th colspan="4" class="text-end">Total venta:</th>
+                <th class="text-center">${{ total_carrito|floatformat:0|intcomma }}</th>
+                <th></th>
               </tr>
             </tfoot>
           </table>
@@ -281,10 +242,13 @@
           {% csrf_token %}
           <div class="mb-3" style="max-width: 500px;">
             <label for="observaciones" class="form-label fw-semibold">Observaciones (opcional):</label>
-            <textarea name="observaciones" id="observaciones" class="form-control" rows="2" placeholder="Añade una nota para esta venta..." maxlength="60"></textarea>
+            <textarea name="observaciones" id="observaciones" class="form-control" rows="2" placeholder="Añade una nota para esta venta..." maxlength="100"></textarea>
+            <div class="form-text text-end">
+              <span id="observaciones-counter">0</span>/100
+            </div>
           </div>
           <button type="submit" class="btn btn-success px-4 fw-bold">
-            <i class="bi bi-cart-check me-2"></i>Finalizar Venta
+            <i class="bi bi-receipt me-2"></i>Finalizar Venta
           </button>
         </form>
       {% else %}
@@ -304,32 +268,35 @@
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
           </div>
           <div class="modal-body px-4 py-3">
-            <div class="mb-3">
-              <label for="categoria_filtro" class="form-label fw-semibold">Categoría</label>
-              <select id="categoria_filtro" class="form-select rounded-pill px-3">
-                <option value="">Todas las categorías</option>
-                {% for categoria in categorias %}
-                  <option value="{{ categoria.id_categoria }}">{{ categoria.nombre }}</option>
-                {% endfor %}
-              </select>
+            <div class="mb-3 position-relative">
+              <label for="venta-categoria" class="form-label fw-semibold">Categoría</label>
+              <div class="input-group position-relative" id="venta-categoria-container" style="cursor: pointer; min-height: calc(1.5em + 0.75rem + 2px); padding: 0.375rem 45px 0.375rem 0.75rem; border: 1px solid #ced4da; border-radius: 0.375rem; background-color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;">
+                <div id="venta-categorias-selected" class="d-flex flex-wrap gap-2" style="width: 100%; margin-bottom: 0;"></div>
+                <input type="text" id="venta-categoria" class="form-control border-0" value="Todas las categorías" placeholder="Seleccionar Categoría..." autocomplete="off" readonly style="cursor: pointer; background-color: transparent; flex: 1 1 auto; min-width: 150px; border: none !important; box-shadow: none !important; padding: 0.375rem 0.5rem !important; font-size: 1rem; line-height: 1.5;" />
+                <button type="button" class="btn btn-outline-secondary rounded-pill" id="venta-categoria-btn" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 5; border: none; background: transparent; pointer-events: auto; padding: 0.375rem 0.5rem;">
+                  <i class="bi bi-chevron-down"></i>
+                </button>
+                <div id="venta-categoria-options" class="list-group position-absolute" style="z-index: 1060; display: none; max-height: 300px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 0.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.1); background: white; margin-top: 2px; left: 0; top: 100%; box-sizing: border-box; width: 100%;"></div>
+              </div>
+              <input type="hidden" name="categoria_id" id="venta-categoria-hidden" />
             </div>
             <div class="mb-3 position-relative">
               <label for="producto_autocomplete" class="form-label fw-semibold">Producto</label>
-              <input type="text" id="producto_autocomplete" class="form-control rounded-pill px-3" placeholder="Buscar por nombre o código..." autocomplete="off" required />
+              <input type="text" id="producto_autocomplete" class="form-control rounded px-3" placeholder="Buscar por nombre o código..." autocomplete="off" required />
               <input type="hidden" name="producto_id" id="producto_id_hidden" />
               <div id="autocomplete_suggestions" class="list-group position-absolute w-100" style="z-index: 10;"></div>
             </div>
             <div class="mb-3">
               <label for="cantidad" class="form-label fw-semibold">Cantidad</label>
-              <input type="number" name="cantidad" id="cantidad" class="form-control rounded-pill px-3" min="1" value="1" required />
+              <input type="number" name="cantidad" id="cantidad" class="form-control rounded px-3" min="1" value="" placeholder="0" required />
             </div>
             <div id="addManualErrorMsg" class="d-none text-center mt-3 text-danger fw-semibold"></div>
           </div>
           <div class="modal-footer px-4 pb-4">
-            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+            <button type="submit" class="btn btn-primary btn-sm rounded px-3 fw-semibold">
               Añadir al Carrito
             </button>
-            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded px-3" data-bs-dismiss="modal">Cerrar</button>
           </div>
         </form>
       </div>
@@ -342,66 +309,194 @@
       <i class="bi bi-receipt me-2"></i>Historial de Ventas
     </div>
     <div class="card-body">
-      <form method="get" class="mb-3">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
-          <div class="d-flex flex-wrap align-items-end gap-3">
-            <div class="col-md-3">
-              <label class="form-label fw-semibold">Desde</label>
-              <input type="date" name="fecha_inicio" class="form-control rounded-pill" value="{{ request.GET.fecha_inicio|default_if_none:'' }}">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-semibold">Hasta</label>
-              <input type="date" name="fecha_fin" class="form-control rounded-pill" value="{{ request.GET.fecha_fin|default_if_none:'' }}">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-semibold">Producto</label>
-              <input type="text" name="producto" class="form-control rounded-pill" value="{{ request.GET.producto|default_if_none:'' }}" placeholder="Nombre">
-            </div>
-            <div class="col-md-2 d-flex align-items-end gap-2">
-              <button type="submit" class="btn btn-primary btn-sm w-100">
-                <i class="bi bi-search"></i>
-              </button>
-              <a href="{% url 'ventas' %}" class="btn btn-secondary btn-sm w-100" title="Limpiar filtros">
-                <i class="bi bi-arrow-clockwise"></i>
-              </a>
-            </div>
+      <!-- Action Bar - Fuera del table-wrapper para que no se actualice -->
+      <div class="action-bar d-flex align-items-center justify-content-between mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-outline-primary"
+            id="filterBtn"
+            title="Filtrar por fecha"
+          >
+            <i class="bi bi-sliders me-1"></i>
+            <span>Filtros</span>
+            <span class="ms-1" id="filterCount">({% with total=filter_estados|length %}{% if request.GET.fecha_inicio or request.GET.fecha_fin %}{{ total|add:1 }}{% else %}{{ total }}{% endif %}{% endwith %})</span>
+          </button>
+
+          <form method="get" action="" class="d-flex align-items-center gap-2">
+            {% if request.GET.mostrar %}
+              <input type="hidden" name="mostrar" value="{{ request.GET.mostrar }}">
+            {% endif %}
+            {% if request.GET.orden %}
+              <input type="hidden" name="orden" value="{{ request.GET.orden }}">
+            {% endif %}
+            {% if request.GET.fecha_inicio %}
+              <input type="hidden" name="fecha_inicio" value="{{ request.GET.fecha_inicio }}">
+            {% endif %}
+            {% if request.GET.fecha_fin %}
+              <input type="hidden" name="fecha_fin" value="{{ request.GET.fecha_fin }}">
+            {% endif %}
+            {% for estado in filter_estados %}
+              <input type="hidden" name="filter_estado" value="{{ estado }}">
+            {% endfor %}
+            <input
+              type="text"
+              class="form-control"
+              name="search"
+              placeholder="Buscar por Producto..."
+              aria-label="Buscar venta"
+              id="searchVentas"
+              value="{{ request.GET.search|default_if_none:'' }}"
+              style="max-width: 400px !important; width: 400px !important;"
+            />
+          </form>
+        </div>
+        
+        <!-- Badges de filtros activos -->
+        {% if filter_estados or request.GET.fecha_inicio or request.GET.fecha_fin %}
+          <div class="d-flex align-items-center gap-2 ms-2 flex-wrap">
+            {% if request.GET.fecha_inicio %}
+              <span class="badge bg-primary">
+                Desde: {{ request.GET.fecha_inicio }}
+                <a href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.mostrar %}mostrar={{ request.GET.mostrar }}&{% endif %}{% if request.GET.orden %}orden={{ request.GET.orden }}&{% endif %}{% if request.GET.fecha_fin %}fecha_fin={{ request.GET.fecha_fin }}&{% endif %}{% for estado in filter_estados %}filter_estado={{ estado }}&{% endfor %}" class="text-white ms-1" style="text-decoration: none;">×</a>
+              </span>
+            {% endif %}
+            {% if request.GET.fecha_fin %}
+              <span class="badge bg-primary">
+                Hasta: {{ request.GET.fecha_fin }}
+                <a href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.mostrar %}mostrar={{ request.GET.mostrar }}&{% endif %}{% if request.GET.orden %}orden={{ request.GET.orden }}&{% endif %}{% if request.GET.fecha_inicio %}fecha_inicio={{ request.GET.fecha_inicio }}&{% endif %}{% for estado in filter_estados %}filter_estado={{ estado }}&{% endfor %}" class="text-white ms-1" style="text-decoration: none;">×</a>
+              </span>
+            {% endif %}
+            {% for estado in filter_estados %}
+              {% if estado == 'COMPLETADA' %}
+                <span class="badge bg-success">
+                  Estado: Completada
+                  <a href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.mostrar %}mostrar={{ request.GET.mostrar }}&{% endif %}{% if request.GET.orden %}orden={{ request.GET.orden }}&{% endif %}{% if request.GET.fecha_inicio %}fecha_inicio={{ request.GET.fecha_inicio }}&{% endif %}{% if request.GET.fecha_fin %}fecha_fin={{ request.GET.fecha_fin }}&{% endif %}{% for e in filter_estados %}{% if e != estado %}filter_estado={{ e }}&{% endif %}{% endfor %}" class="text-white ms-1" style="text-decoration: none;">×</a>
+                </span>
+              {% elif estado == 'REEMBOLSADA' %}
+                <span class="badge bg-danger">
+                  Estado: Reembolsada
+                  <a href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.mostrar %}mostrar={{ request.GET.mostrar }}&{% endif %}{% if request.GET.orden %}orden={{ request.GET.orden }}&{% endif %}{% if request.GET.fecha_inicio %}fecha_inicio={{ request.GET.fecha_inicio }}&{% endif %}{% if request.GET.fecha_fin %}fecha_fin={{ request.GET.fecha_fin }}&{% endif %}{% for e in filter_estados %}{% if e != estado %}filter_estado={{ e }}&{% endif %}{% endfor %}" class="text-white ms-1" style="text-decoration: none;">×</a>
+                </span>
+              {% elif estado == 'PARCIALMENTE_REEMBOLSADA' %}
+                <span class="badge bg-warning text-dark">
+                  Estado: Parcialmente Reembolsada
+                  <a href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.mostrar %}mostrar={{ request.GET.mostrar }}&{% endif %}{% if request.GET.orden %}orden={{ request.GET.orden }}&{% endif %}{% if request.GET.fecha_inicio %}fecha_inicio={{ request.GET.fecha_inicio }}&{% endif %}{% if request.GET.fecha_fin %}fecha_fin={{ request.GET.fecha_fin }}&{% endif %}{% for e in filter_estados %}{% if e != estado %}filter_estado={{ e }}&{% endif %}{% endfor %}" class="text-dark ms-1" style="text-decoration: none;">×</a>
+                </span>
+              {% endif %}
+            {% endfor %}
           </div>
-          <div class="d-flex gap-3">
-            <div>
-              <label class="form-label small mb-1">Mostrar:</label>
-              <select name="mostrar" class="form-select form-select-sm" onchange="this.form.submit()">
+        {% endif %}
+      </div>
+      
+      <!-- Contenedor de tabla que se actualiza con AJAX -->
+      <div id="table-wrapper">
+      <!-- Información de página y selector de elementos por página -->
+      {% if page_obj %}
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="table-info">
+            <span class="text-muted">
+              Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} | 
+              Total {{ page_obj.paginator.count }} venta(s)
+            </span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <label class="mb-0 table-info"><span class="text-muted">Mostrar:</span></label>
+            <form method="get" class="d-inline">
+              {% if request.GET.search %}
+                <input type="hidden" name="search" value="{{ request.GET.search }}">
+              {% endif %}
+              {% if request.GET.fecha_inicio %}
+                <input type="hidden" name="fecha_inicio" value="{{ request.GET.fecha_inicio }}">
+              {% endif %}
+              {% if request.GET.fecha_fin %}
+                <input type="hidden" name="fecha_fin" value="{{ request.GET.fecha_fin }}">
+              {% endif %}
+              {% if request.GET.orden %}
+                <input type="hidden" name="orden" value="{{ request.GET.orden }}">
+              {% endif %}
+              {% for estado in filter_estados %}
+                <input type="hidden" name="filter_estado" value="{{ estado }}">
+              {% endfor %}
+              <select name="mostrar" class="form-select form-select-sm" style="width: auto;">
                 <option value="5" {% if mostrar == 5 %}selected{% endif %}>5</option>
                 <option value="10" {% if mostrar == 10 %}selected{% endif %}>10</option>
                 <option value="20" {% if mostrar == 20 %}selected{% endif %}>20</option>
                 <option value="50" {% if mostrar == 50 %}selected{% endif %}>50</option>
               </select>
-            </div>
-            <div>
-              <label class="form-label small mb-1">Ordenar:</label>
-              <select name="orden" class="form-select form-select-sm" onchange="this.form.submit()">
-                <option value="desc" {% if orden == 'desc' %}selected{% endif %}>Más recientes</option>
-                <option value="asc" {% if orden == 'asc' %}selected{% endif %}>Más antiguas</option>
-              </select>
-            </div>
+            </form>
           </div>
         </div>
-        {% if page_obj.number > 1 %}
-          <input type="hidden" name="page" value="{{ page_obj.number }}">
-        {% endif %}
-      </form>
+        
+        <!-- Controles de paginación -->
+        <ul class="pagination justify-content-center mb-0">
+          {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ page_obj.previous_page_number }}&mostrar={{ mostrar }}&orden={{ orden }}{% if request.GET.fecha_inicio %}&fecha_inicio={{ request.GET.fecha_inicio }}{% endif %}{% if request.GET.fecha_fin %}&fecha_fin={{ request.GET.fecha_fin }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% for estado in filter_estados %}&filter_estado={{ estado }}{% endfor %}" aria-label="Página anterior">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+              </a>
+            </li>
+          {% else %}
+            <li class="page-item disabled">
+              <span class="page-link">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+              </span>
+            </li>
+          {% endif %}
+
+          {% for num in page_obj.paginator.page_range %}
+            {% if num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+              {% if page_obj.number == num %}
+                <li class="page-item active" aria-current="page">
+                  <span class="page-link">{{ num }}</span>
+                </li>
+              {% else %}
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ num }}&mostrar={{ mostrar }}&orden={{ orden }}{% if request.GET.fecha_inicio %}&fecha_inicio={{ request.GET.fecha_inicio }}{% endif %}{% if request.GET.fecha_fin %}&fecha_fin={{ request.GET.fecha_fin }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% for estado in filter_estados %}&filter_estado={{ estado }}{% endfor %}">{{ num }}</a>
+                </li>
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+
+          {% if page_obj.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ page_obj.next_page_number }}&mostrar={{ mostrar }}&orden={{ orden }}{% if request.GET.fecha_inicio %}&fecha_inicio={{ request.GET.fecha_inicio }}{% endif %}{% if request.GET.fecha_fin %}&fecha_fin={{ request.GET.fecha_fin }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% for estado in filter_estados %}&filter_estado={{ estado }}{% endfor %}" aria-label="Página siguiente">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+              </a>
+            </li>
+          {% else %}
+            <li class="page-item disabled">
+              <span class="page-link">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+              </span>
+            </li>
+          {% endif %}
+        </ul>
+      </div>
+      {% endif %}
       {% if ventas_con_detalles %}
         <div class="accordion" id="ventasAccordion">
           {% for grupo in ventas_con_detalles %}
           <div class="accordion-item mb-2">
             <h2 class="accordion-header" id="heading{{ grupo.venta.id_venta }}">
               <div class="d-flex align-items-center justify-content-between w-100">
-                <button class="accordion-button collapsed flex-grow-1 d-flex align-items-center justify-content-between gap-4" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ grupo.venta.id_venta }}" aria-expanded="false" aria-controls="collapse{{ grupo.venta.id_venta }}">
-                  <span class="fw-bold" style="min-width: 170px;"><i class="bi bi-receipt"></i>Venta #{{ grupo.venta.numero_venta|default:grupo.venta.id_venta }}</span>
-                  <span style="min-width: 140px;"><i class="bi bi-calendar3"></i> {{ grupo.venta.fecha|date:'d/m/Y' }}</span>
-                  <span style="min-width: 160px;"><i class="bi bi-cash-coin"></i> ${{ grupo.total_venta|floatformat:0|intcomma }}</span>
-                  <span style="min-width: 130px;">
-                    <span class="badge badge-estado {% if grupo.venta.estado == 'COMPLETADA' %}bg-success{% elif grupo.venta.estado == 'PARCIALMENTE_REEMBOLSADA' %}bg-warning{% elif grupo.venta.estado == 'REEMBOLSADA' %}bg-danger{% elif grupo.venta.estado == 'ANULADA' %}bg-secondary{% else %}bg-secondary{% endif %}">
-                      {% if grupo.venta.estado == 'COMPLETADA' %}COMPLETADA{% elif grupo.venta.estado == 'PARCIALMENTE_REEMBOLSADA' %}PARCIALMENTE REEMBOLSADA{% elif grupo.venta.estado == 'REEMBOLSADA' %}REEMBOLSADA{% elif grupo.venta.estado == 'ANULADA' %}ANULADA{% else %}{{ grupo.venta.estado|upper }}{% endif %}
+                <button class="accordion-button collapsed flex-grow-1 d-flex align-items-center gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ grupo.venta.id_venta }}" aria-expanded="false" aria-controls="collapse{{ grupo.venta.id_venta }}">
+            <span class="fw-bold" style="min-width: 170px;"><i class="bi bi-receipt"></i>Venta #{{ grupo.venta.numero_venta|default:grupo.venta.id_venta }}</span>
+            <span class="me-3" style="min-width: 120px; white-space: nowrap;"><i class="bi bi-calendar3"></i> Venta: {{ grupo.venta.fecha|date:'d/m/Y' }}</span>
+                  <span class="me-3" style="width: 250px; min-width: 250px; white-space: nowrap; display: inline-block;">
+                    {% if grupo.venta.reembolsos.exists %}
+                      {% with reembolso_mas_reciente=grupo.venta.reembolsos.all|dictsortreversed:"fecha_hora"|first %}
+                        <i class="bi bi-calendar3"></i> Reembolso: {{ reembolso_mas_reciente.fecha_hora|date:'d/m/Y' }}
+                      {% endwith %}
+                    {% else %}
+                      <i class="bi bi-x-circle"></i> <span class="text-muted">No reembolsado</span>
+                    {% endif %}
+                  </span>
+                  <span class="me-3" style="min-width: 140px;"><i class="bi bi-cash-coin"></i> ${{ grupo.total_venta|floatformat:0|intcomma }}</span>
+                  <span>
+                    <span class="badge badge-estado {% if grupo.venta.estado == 'COMPLETADA' %}bg-success{% elif grupo.venta.estado == 'REEMBOLSADA' %}bg-danger{% elif grupo.venta.estado == 'PARCIALMENTE_REEMBOLSADA' %}bg-warning{% else %}bg-secondary{% endif %}">
+                      {% if grupo.venta.estado == 'COMPLETADA' %}COMPLETADA{% elif grupo.venta.estado == 'REEMBOLSADA' %}REEMBOLSADA{% elif grupo.venta.estado == 'PARCIALMENTE_REEMBOLSADA' %}PARCIALMENTE REEMBOLSADA{% else %}{{ grupo.venta.estado|upper }}{% endif %}
                     </span>
                   </span>
                 </button>
@@ -409,9 +504,11 @@
                   <a href="{% url 'editar_venta' grupo.venta.id_venta %}" class="btn btn-warning btn-sm" title="Editar venta">
                     <i class="bi bi-pencil"></i>
                   </a>
-                  <a href="{% url 'boleta_venta' grupo.venta.id_venta %}" class="btn btn-info btn-sm" title="Descargar boleta" target="_blank">
+
+                  <a href="{% url 'boleta_venta' grupo.venta.id_venta %}" class="btn btn-info btn-sm" title="Ver boleta" target="_blank">
                     <i class="bi bi-receipt"></i>
                   </a>
+
                   <button 
                     type="button"
                     class="btn btn-danger btn-sm"
@@ -428,50 +525,50 @@
             <div id="collapse{{ grupo.venta.id_venta }}" class="accordion-collapse collapse" aria-labelledby="heading{{ grupo.venta.id_venta }}" data-bs-parent="#ventasAccordion">
               <div class="accordion-body px-4 py-4">
                 <div class="row">
-                  <div class="col-md-8">
-                    <h6 class="fw-bold text-primary mb-3"><i class="bi bi-box-seam me-2"></i>Productos vendidos</h6>
+                  <div class="col-12 col-md-8">
+                    <h6 class="fw-bold text-primary mb-3"><i class="bi bi-box-seam me-2"></i>Productos enviados</h6>
                     <div class="table-responsive">
-                      <table class="table table-bordered align-middle text-center mb-0">
-                        <thead class="table-light">
+                      <table class="unified-table mb-0">
+                        <thead>
                           <tr>
-                            <th>Producto</th>
-                            <th>Código SKU</th>
-                            <th>Cantidad</th>
-                            <th>Precio unitario</th>
-                            <th>Subtotal</th>
+                            <th class="text-left">Producto</th>
+                            <th class="text-left">Código SKU</th>
+                            <th class="text-center">Cantidad</th>
+                            <th class="text-center">Precio unitario</th>
+                            <th class="text-center">Subtotal</th>
                           </tr>
                         </thead>
                         <tbody>
                           {% for detalle in grupo.detalles %}
                           <tr>
-                            <td>
+                            <td class="text-left">
                               {% if detalle.producto.nombre and detalle.producto.nombre != '---' and detalle.producto.nombre != '—' and detalle.producto.nombre != '' %}
                                 {{ detalle.producto.nombre }}
                               {% else %}
                                 <span class="text-muted fst-italic">Sin nombre</span>
                               {% endif %}
                             </td>
-                            <td>
+                            <td class="text-left">
                               {% with cod=detalle.producto.codigo_set.first %}
                                 {% if cod %}{{ cod.codigo }}{% else %}<span class="text-muted fst-italic">Sin código</span>{% endif %}
                               {% endwith %}
                             </td>
-                            <td><span class="badge bg-secondary">{{ detalle.cantidad }} unid.</span></td>
-                            <td>${{ detalle.precio_unitario|floatformat:0|intcomma }}</td>
-                            <td>${{ detalle.subtotal|floatformat:0|intcomma }}</td>
+                            <td class="text-center"><span class="badge bg-secondary rounded">{{ detalle.cantidad }} {% if detalle.cantidad == 1 %}unidad{% else %}unid.{% endif %}</span></td>
+                            <td class="text-center">${{ detalle.precio_unitario|floatformat:0|intcomma }}</td>
+                            <td class="text-center">${{ detalle.subtotal|floatformat:0|intcomma }}</td>
                           </tr>
                           {% endfor %}
                         </tbody>
                         <tfoot>
                           <tr>
                             <th colspan="4" class="text-end">Total venta:</th>
-                            <th>${{ grupo.total_venta|floatformat:0|intcomma }}</th>
+                            <th class="text-center">${{ grupo.total_venta|floatformat:0|intcomma }}</th>
                           </tr>
                         </tfoot>
                       </table>
                     </div>
                   </div>
-                  <div class="col-md-4">
+                  <div class="col-12 col-md-4">
                     <h6 class="fw-bold text-primary mb-3"><i class="bi bi-info-circle me-2"></i>Información de la venta</h6>
                     <div class="card bg-light">
                       <div class="card-body px-4 py-3">
@@ -484,13 +581,30 @@
                           <i class="bi bi-calendar3 me-1"></i>{{ grupo.venta.fecha|date:'d/m/Y H:i' }}
                         </div>
                         <div class="mb-3">
-                          <strong>Usuario:</strong><br>
+                          <strong>Usuario que realizó la venta:</strong><br>
                           <i class="bi bi-person me-1"></i>{{ nombre_usuario|default:'-' }}
                         </div>
+                        {% if grupo.venta.reembolsos.exists %}
+                        {% with reembolso_mas_reciente=grupo.venta.reembolsos.all|dictsortreversed:"fecha_hora"|first %}
+                        <div class="mb-3">
+                          <strong>Fecha de reembolso:</strong><br>
+                          <i class="bi bi-arrow-return-left me-1"></i>{{ reembolso_mas_reciente.fecha_hora|date:'d/m/Y H:i' }}
+                        </div>
+                        <div class="mb-3">
+                          <strong>Usuario que realizó el reembolso:</strong><br>
+                          <i class="bi bi-person me-1"></i>
+                          {% if reembolso_mas_reciente.usuario and reembolso_mas_reciente.usuario.nombre_usuario %}
+                            {{ reembolso_mas_reciente.usuario.nombre_usuario }}
+                          {% else %}
+                            <span class="text-muted">-</span>
+                          {% endif %}
+                        </div>
+                        {% endwith %}
+                        {% endif %}
                         <div class="mb-3">
                           <strong>Estado:</strong><br>
-                          <span class="badge {% if grupo.venta.estado == 'COMPLETADA' %}bg-success{% elif grupo.venta.estado == 'PARCIALMENTE_REEMBOLSADA' %}bg-warning{% elif grupo.venta.estado == 'REEMBOLSADA' %}bg-danger{% elif grupo.venta.estado == 'ANULADA' %}bg-secondary{% else %}bg-secondary{% endif %}">
-                            {% if grupo.venta.estado == 'COMPLETADA' %}COMPLETADA{% elif grupo.venta.estado == 'PARCIALMENTE_REEMBOLSADA' %}PARCIALMENTE REEMBOLSADA{% elif grupo.venta.estado == 'REEMBOLSADA' %}REEMBOLSADA{% elif grupo.venta.estado == 'ANULADA' %}ANULADA{% else %}{{ grupo.venta.estado|upper }}{% endif %}
+                          <span class="badge {% if grupo.venta.estado == 'COMPLETADA' %}bg-success{% elif grupo.venta.estado == 'REEMBOLSADA' %}bg-danger{% elif grupo.venta.estado == 'PARCIALMENTE_REEMBOLSADA' %}bg-warning{% else %}bg-secondary{% endif %}">
+                            {% if grupo.venta.estado == 'COMPLETADA' %}COMPLETADA{% elif grupo.venta.estado == 'REEMBOLSADA' %}REEMBOLSADA{% elif grupo.venta.estado == 'PARCIALMENTE_REEMBOLSADA' %}PARCIALMENTE REEMBOLSADA{% else %}{{ grupo.venta.estado|upper }}{% endif %}
                           </span>
                         </div>
                         <div class="mb-0">
@@ -512,71 +626,161 @@
           </div>
           {% endfor %}
         </div>
-        <!-- Controles de paginación -->
-        <nav aria-label="Paginación de ventas" class="mt-4">
-          <ul class="pagination justify-content-center">
-            {% if page_obj.has_previous %}
-              <li class="page-item">
-                <a class="page-link rounded-pill" href="?page=1&mostrar={{ mostrar }}&orden={{ orden }}{% if request.GET.fecha_inicio %}&fecha_inicio={{ request.GET.fecha_inicio }}{% endif %}{% if request.GET.fecha_fin %}&fecha_fin={{ request.GET.fecha_fin }}{% endif %}" aria-label="Primera página">
-                  <span aria-hidden="true">&laquo;&laquo;</span>
-                </a>
-              </li>
-              <li class="page-item">
-                <a class="page-link rounded-pill" href="?page={{ page_obj.previous_page_number }}&mostrar={{ mostrar }}&orden={{ orden }}{% if request.GET.fecha_inicio %}&fecha_inicio={{ request.GET.fecha_inicio }}{% endif %}{% if request.GET.fecha_fin %}&fecha_fin={{ request.GET.fecha_fin }}{% endif %}" aria-label="Página anterior">
-                  <span aria-hidden="true">&laquo;</span>
-                </a>
-              </li>
-            {% else %}
-              <li class="page-item disabled">
-                <span class="page-link rounded-pill">&laquo;&laquo;</span>
-              </li>
-              <li class="page-item disabled">
-                <span class="page-link rounded-pill">&laquo;</span>
-              </li>
-            {% endif %}
-
-            {% for num in paginator.page_range %}
-              {% if num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
-                {% if page_obj.number == num %}
-                  <li class="page-item active" aria-current="page">
-                    <span class="page-link rounded-pill">{{ num }}</span>
-                  </li>
-                {% else %}
-                  <li class="page-item">
-                    <a class="page-link rounded-pill" href="?page={{ num }}&mostrar={{ mostrar }}&orden={{ orden }}{% if request.GET.fecha_inicio %}&fecha_inicio={{ request.GET.fecha_inicio }}{% endif %}{% if request.GET.fecha_fin %}&fecha_fin={{ request.GET.fecha_fin }}{% endif %}">{{ num }}</a>
-                  </li>
-                {% endif %}
-              {% endif %}
-            {% endfor %}
-
-            {% if page_obj.has_next %}
-              <li class="page-item">
-                <a class="page-link rounded-pill" href="?page={{ page_obj.next_page_number }}&mostrar={{ mostrar }}&orden={{ orden }}{% if request.GET.fecha_inicio %}&fecha_inicio={{ request.GET.fecha_inicio }}{% endif %}{% if request.GET.fecha_fin %}&fecha_fin={{ request.GET.fecha_fin }}{% endif %}" aria-label="Página siguiente">
-                  <span aria-hidden="true">&raquo;</span>
-                </a>
-              </li>
-              <li class="page-item">
-                <a class="page-link rounded-pill" href="?page={{ paginator.num_pages }}&mostrar={{ mostrar }}&orden={{ orden }}{% if request.GET.fecha_inicio %}&fecha_inicio={{ request.GET.fecha_inicio }}{% endif %}{% if request.GET.fecha_fin %}&fecha_fin={{ request.GET.fecha_fin }}{% endif %}" aria-label="Última página">
-                  <span aria-hidden="true">&raquo;&raquo;</span>
-                </a>
-              </li>
-            {% else %}
-              <li class="page-item disabled">
-                <span class="page-link rounded-pill">&raquo;</span>
-              </li>
-              <li class="page-item disabled">
-                <span class="page-link rounded-pill">&raquo;&raquo;</span>
-              </li>
-            {% endif %}
-          </ul>
-          <div class="text-center text-muted small mt-2">
-            Página {{ page_obj.number }} de {{ paginator.num_pages }}
-          </div>
-        </nav>
       {% else %}
         <div class="alert alert-info mb-0">No hay ventas registradas.</div>
       {% endif %}
+      </div> <!-- Fin de table-wrapper -->
+    </div> <!-- Fin de card-body -->
+  </div> <!-- Fin de card -->
+
+  <!-- Resumen total de ventas -->
+  {% if ventas_con_detalles %}
+    <div class="card shadow-lg border-0 mt-3" style="will-change: box-shadow;">
+      <div class="card-body text-center px-4 py-4">
+        <h5 class="fw-bold text-success mb-0">
+          <i class="bi bi-cash-stack me-2"></i>
+          Total en ventas: ${{ total_ventas|floatformat:0|intcomma }}
+        </h5>
+      </div>
     </div>
+  {% endif %}
+
+  <!-- Panel de Filtros -->
+  <div class="filter-panel-overlay" id="filterOverlay" style="display: none;"></div>
+  <div class="filter-panel" id="filterPanel" style="display: none;">
+    <div class="filter-panel-header">
+      <h5 class="filter-panel-title fw-bold">
+        <i class="bi bi-sliders me-2"></i> Filtrar
+      </h5>
+      <div class="d-flex align-items-center gap-2">
+        <a href="?{% if request.GET.search %}search={{ request.GET.search }}{% if request.GET.mostrar or request.GET.orden %}&{% endif %}{% endif %}{% if request.GET.mostrar %}mostrar={{ request.GET.mostrar }}{% if request.GET.orden %}&{% endif %}{% endif %}{% if request.GET.orden %}orden={{ request.GET.orden }}{% endif %}" class="text-primary text-decoration-none fw-semibold">Limpiar filtros</a>
+        <button type="button" class="btn-close" aria-label="Cerrar"></button>
+      </div>
+    </div>
+    <form method="get" action="" id="filterForm" class="filter-panel-body">
+      <!-- Hidden inputs para preservar otros parámetros -->
+      {% if request.GET.search %}
+        <input type="hidden" name="search" value="{{ request.GET.search }}">
+      {% endif %}
+      {% if request.GET.mostrar %}
+        <input type="hidden" name="mostrar" value="{{ request.GET.mostrar }}">
+      {% endif %}
+      {% if request.GET.orden %}
+        <input type="hidden" name="orden" value="{{ request.GET.orden }}">
+      {% endif %}
+      {% for estado in filter_estados %}
+        <input type="hidden" name="filter_estado" value="{{ estado }}">
+      {% endfor %}
+      {% for bodega in filter_bodegas %}
+        <input type="hidden" name="filter_bodega" value="{{ bodega }}">
+      {% endfor %}
+      {% for tienda in filter_tiendas %}
+        <input type="hidden" name="filter_tienda" value="{{ tienda }}">
+      {% endfor %}
+      
+      <!-- Sección Fechas -->
+      <div class="filter-section">
+        <div class="filter-section-header" onclick="toggleFilterSection('fecha')">
+          <span class="filter-section-title">Fechas</span>
+          <i class="bi bi-chevron-down filter-section-icon" id="fecha-icon"></i>
+        </div>
+        <div class="filter-section-content" id="fecha-content" style="display: none;">
+          <!-- Rango de fechas personalizado -->
+          <div class="mb-4">
+            <label class="filter-group-header mb-3 d-block">Rango de fechas personalizado</label>
+            <div class="d-flex flex-column gap-3">
+              <div class="d-flex align-items-center gap-2">
+                <label for="fecha-inicio-custom" class="text-muted small mb-0" style="min-width: 50px;">Desde:</label>
+                <input 
+                  type="date" 
+                  class="form-control" 
+                  id="fecha-inicio-custom" 
+                  name="fecha_inicio"
+                  value="{{ request.GET.fecha_inicio|default_if_none:'' }}"
+                  style="flex: 1;"
+                  onchange="updateFilterBadge()"
+                >
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <label for="fecha-fin-custom" class="text-muted small mb-0" style="min-width: 50px;">Hasta:</label>
+                <input 
+                  type="date" 
+                  class="form-control" 
+                  id="fecha-fin-custom" 
+                  name="fecha_fin"
+                  value="{{ request.GET.fecha_fin|default_if_none:'' }}"
+                  style="flex: 1;"
+                  onchange="updateFilterBadge()"
+                >
+              </div>
+            </div>
+          </div>
+          
+          <!-- Opciones predefinidas de fechas -->
+          <div class="filter-options-list">
+            <label class="filter-option" onclick="setDateRange('hoy')">
+              <input type="radio" name="date_range" value="hoy" id="date-hoy">
+              <span>Hoy</span>
+            </label>
+            <label class="filter-option" onclick="setDateRange('ultimos_7')">
+              <input type="radio" name="date_range" value="ultimos_7" id="date-ultimos_7">
+              <span>Últimos 7 días</span>
+            </label>
+            <label class="filter-option" onclick="setDateRange('ultimos_30')">
+              <input type="radio" name="date_range" value="ultimos_30" id="date-ultimos_30">
+              <span>Último mes</span>
+            </label>
+            <label class="filter-option" onclick="setDateRange('ultimos_90')">
+              <input type="radio" name="date_range" value="ultimos_90" id="date-ultimos_90">
+              <span>Últimos 3 meses</span>
+            </label>
+            <label class="filter-option" onclick="setDateRange('ultimos_180')">
+              <input type="radio" name="date_range" value="ultimos_180" id="date-ultimos_180">
+              <span>Últimos 6 meses</span>
+            </label>
+            <label class="filter-option" onclick="setDateRange('ultimo_ano')">
+              <input type="radio" name="date_range" value="ultimo_ano" id="date-ultimo_ano">
+              <span>Último año</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Sección Estados -->
+      <div class="filter-section">
+        <div class="filter-section-header" onclick="toggleFilterSection('estado')">
+          <span class="filter-section-title">Estados</span>
+          <i class="bi bi-chevron-down filter-section-icon" id="estado-icon"></i>
+        </div>
+        <div class="filter-section-content" id="estado-content" style="display: none;">
+          <div class="filter-options-list">
+            <label class="filter-option">
+              <input type="checkbox" name="filter_estado" value="COMPLETADA" 
+                     {% if 'COMPLETADA' in filter_estados %}checked{% endif %}
+                     onchange="updateFilterBadge()">
+              <span>Completada</span>
+            </label>
+            <label class="filter-option">
+              <input type="checkbox" name="filter_estado" value="REEMBOLSADA" 
+                     {% if 'REEMBOLSADA' in filter_estados %}checked{% endif %}
+                     onchange="updateFilterBadge()">
+              <span>Reembolsada</span>
+            </label>
+            <label class="filter-option">
+              <input type="checkbox" name="filter_estado" value="PARCIALMENTE_REEMBOLSADA" 
+                     {% if 'PARCIALMENTE_REEMBOLSADA' in filter_estados %}checked{% endif %}
+                     onchange="updateFilterBadge()">
+              <span>Parcialmente Reembolsada</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      
+      
+      <div class="filter-panel-footer">
+        <button type="submit" class="btn btn-primary rounded px-4 fw-semibold w-100">Aplicar Filtros</button>
+      </div>
+    </form>
   </div>
 
   <!-- Modal Escaneo Código -->
@@ -593,6 +797,7 @@
       </div>
     </div>
   </div>
+
 
   <!-- Modal Deshacer Venta -->
   <div class="modal fade" id="deleteVentaModal" tabindex="-1">
@@ -613,8 +818,8 @@
             </div>
           </div>
           <div class="modal-footer px-4 pb-4">
-            <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">Deshacer</button>
-            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger btn-sm rounded px-3 fw-semibold">Deshacer</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded px-3" data-bs-dismiss="modal">Cerrar</button>
           </div>
         </form>
       </div>
@@ -640,8 +845,8 @@
             <div id="editVentaErrorMsg" class="d-none text-danger fw-semibold mb-2"></div>
           </div>
           <div class="modal-footer px-4 pb-4">
-            <button type="submit" class="btn btn-warning rounded-pill px-4 fw-semibold">Guardar</button>
-            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-warning btn-sm rounded px-3 fw-semibold">Guardar</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded px-3" data-bs-dismiss="modal">Cerrar</button>
           </div>
         </form>
       </div>
@@ -662,7 +867,7 @@
             <p class="mb-3">¿Estás seguro de que deseas limpiar el historial de ventas?</p>
             <div class="mb-3">
               <label for="cantidad_eliminar_ventas" class="form-label fw-semibold">¿Cuántas ventas deseas limpiar?</label>
-              <select id="cantidad_eliminar_ventas" name="cantidad" class="form-select rounded-pill mb-2">
+              <select id="cantidad_eliminar_ventas" name="cantidad" class="form-select rounded mb-2">
                 <option value="all">Todas</option>
                 <option value="10">Últimas 10</option>
                 <option value="50">Últimas 50</option>
@@ -671,12 +876,12 @@
                 <option value="1000">Últimas 1000</option>
                 <option value="custom">Personalizado...</option>
               </select>
-              <input type="number" min="1" class="form-control rounded-pill mt-2" id="input_custom_ventas" name="custom_cantidad" placeholder="Cantidad personalizada" style="display:none;">
+              <input type="number" min="1" class="form-control rounded mt-2" id="input_custom_ventas" name="custom_cantidad" placeholder="Cantidad personalizada" style="display:none;">
             </div>
           </div>
           <div class="modal-footer px-4 pb-4">
-            <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">Limpiar</button>
-            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger btn-sm rounded px-3 fw-semibold">Limpiar</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded px-3" data-bs-dismiss="modal">Cerrar</button>
           </div>
         </form>
       </div>
@@ -737,15 +942,6 @@
   color: #2575fc;
 }
 
-/* Observaciones separadas visualmente */
-.accordion-button .obs-label {
-  color: #888;
-  font-weight: 500;
-  margin-left: 1.5rem;
-  font-size: 1rem;
-  border-left: 2px solid #e0e7ef;
-  padding-left: 1rem;
-}
 
 /* Mejorar la tabla de detalles - igual que compras */
 .accordion-body .table {
@@ -769,12 +965,6 @@
     font-size: 1rem;
     padding: 0.8rem 0.7rem;
   }
-  .accordion-button .obs-label {
-    margin-left: 0;
-    border-left: none;
-    padding-left: 0;
-    font-size: 0.95rem;
-  }
   .accordion-button span {
     min-width: auto !important;
     margin-right: 0.5rem !important;
@@ -790,33 +980,71 @@
     justify-content: flex-start !important;
     margin-top: 0.5rem;
   }
-
-  /* Reglas específicas para ventas en pantallas muy pequeñas */
-  .venta-main .accordion .table {
-    font-size: 0.8rem;
-    width: 100%;
-    table-layout: fixed;
-    min-width: 500px; /* Ancho mínimo más pequeño para móviles */
+  
+  /* En móvil, eliminar min-width para evitar desbordes pero mantener scroll */
+  .venta-main .accordion-item,
+  .venta-main .accordion-header .d-flex,
+  .venta-main .accordion-button {
+    min-width: 0 !important;
+    width: 100% !important;
   }
   
+  .venta-main .accordion-button {
+    flex-wrap: wrap !important;
+    word-break: break-word !important;
+  }
+  
+  .venta-main .accordion-body {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  
+  /* SOBRESCRIBIR REGLAS GLOBALES QUE INTERFIEREN */
+  .venta-main .accordion-body .table-responsive {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: #cbd5e0 #f7fafc !important;
+  }
+  
+  /* Forzar scroll horizontal en tablas */
+  .venta-main .accordion-body .table,
+  .venta-main .accordion .table {
+    min-width: 600px !important;
+    max-width: 800px !important;
+    width: 100% !important;
+    font-size: 0.9rem !important;
+    table-layout: fixed !important;
+    overflow-x: auto !important;
+  }
+  
+  .venta-main .accordion-body .table th,
+  .venta-main .accordion-body .table td,
   .venta-main .accordion .table th,
   .venta-main .accordion .table td {
-    padding: 0.3rem 0.2rem;
-    font-size: 0.75rem;
-    word-break: break-word;
-    white-space: normal;
+    word-break: break-word !important;
+    white-space: normal !important;
+    font-size: 0.85rem !important;
+    padding: 0.3rem 0.2rem !important;
+  }
+  
+  /* Eliminar cualquier overflow hidden que pueda estar interfiriendo */
+  .venta-main .accordion-body,
+  .venta-main .accordion-collapse,
+  .venta-main .accordion-item {
+    overflow: visible !important;
   }
   
   .venta-main .accordion .table-responsive {
     margin: 0;
     padding: 0;
     width: 100%;
-    overflow-x: auto;
+    overflow-x: auto !important;
     -webkit-overflow-scrolling: touch;
-  }
-  
-  .venta-main .accordion .accordion-body {
-    padding: 0.5rem;
   }
   
   .venta-main .accordion .row {
@@ -826,6 +1054,32 @@
   .venta-main .accordion .col-md-8,
   .venta-main .accordion .col-md-4 {
     padding: 0.5rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .venta-main .accordion-body .table,
+  .venta-main .accordion .table {
+    min-width: 600px !important;
+    width: 100% !important;
+    table-layout: auto !important;
+    font-size: 0.8rem !important;
+  }
+  .venta-main .accordion-body .table th,
+  .venta-main .accordion-body .table td,
+  .venta-main .accordion .table th,
+  .venta-main .accordion .table td {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 0.75rem !important;
+    padding: 0.3rem 0.2rem !important;
+  }
+  .venta-main .accordion-body .table-responsive,
+  .venta-main .accordion .table-responsive {
+    overflow-x: auto !important;
+    width: 100% !important;
+    -webkit-overflow-scrolling: touch !important;
   }
 }
 
@@ -876,11 +1130,11 @@
   font-weight: bold;
   color: #2d2d2d;
   text-align: center;
-  border-radius: 6px;
+  border-radius: 6px !important;
   font-size: 1rem;
-  padding: 2px 0 2px 0;
-  height: 38px;
-  width: 48px !important;
+  padding: 2px 8px;
+  height: 32px;
+  width: 80px !important;
   margin: 0 auto;
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
@@ -950,10 +1204,49 @@
 
 /* Contenedor principal de ventas con scroll horizontal automático */
 .venta-main {
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow-x: visible;
+  overflow-y: visible;
   margin: 0 auto;
-  padding: 0;
+  padding: 0 20px;
+}
+
+/* Asegurar que las cards con sombras se vean exactamente igual que en categorías */
+.venta-main .card.shadow-lg {
+  margin-left: 0;
+  margin-right: 0;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+/* Asegurar que el hover también funcione correctamente */
+.venta-main .card.shadow-lg:hover {
+  box-shadow: 0 1.25rem 3.5rem rgba(0, 0, 0, 0.2) !important;
+  transform: translateY(-2px);
+}
+
+/* Si hay contenido que necesita scroll horizontal, usar un wrapper interno */
+.venta-main .table-responsive,
+.venta-main .accordion {
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+/* Estilo para scrollbar si es necesario */
+.venta-main::-webkit-scrollbar {
+  height: 8px;
+}
+
+.venta-main::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.venta-main::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
 }
 
 /* Acordeones en ventas - igual que compras */
@@ -965,6 +1258,85 @@
   overflow-y: hidden;
   padding-bottom: 8px; /* Espacio para la barra de scroll */
   background: transparent;
+}
+
+/* Ancho máximo fijo para PC (pantallas grandes) */
+/* Permitir scroll horizontal en el acordeón cuando el contenido sea más ancho */
+@media (min-width: 992px) {
+  /* Contenedor del acordeón con scroll horizontal */
+  .venta-main .accordion {
+    overflow-x: auto;
+    overflow-y: visible;
+  }
+  
+  /* Permitir que los items del acordeón tengan su ancho natural */
+  .venta-main .accordion-item {
+    min-width: max-content;
+  }
+  
+  /* Asegurar que el accordion-header mantenga su ancho natural */
+  .venta-main .accordion-header {
+    box-sizing: border-box !important;
+  }
+  
+  .venta-main .accordion-button {
+    box-sizing: border-box !important;
+    white-space: nowrap;
+  }
+  
+  /* Permitir scroll horizontal en el contenido del acordeón */
+  .venta-main .accordion-collapse {
+    box-sizing: border-box !important;
+  }
+  
+  .venta-main .accordion-body {
+    overflow-wrap: break-word !important;
+    word-wrap: break-word !important;
+    box-sizing: border-box !important;
+    overflow-x: auto !important; /* Permitir scroll horizontal cuando sea necesario */
+  }
+  
+  /* Permitir que las tablas dentro del accordion-body tengan su ancho natural */
+  .venta-main .accordion-body .table-responsive {
+    overflow-x: auto !important;
+    box-sizing: border-box !important;
+  }
+  
+  .venta-main .accordion-body .unified-table,
+  .venta-main .accordion-body .table {
+    table-layout: auto !important;
+    box-sizing: border-box !important;
+  }
+  
+  
+  /* Limitar observaciones dentro del card de información */
+  .venta-main .accordion-body .card-body small {
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    display: block !important;
+  }
+  
+  /* Asegurar que los cards dentro del accordion-body mantengan su ancho natural */
+  .venta-main .accordion-body .card {
+    box-sizing: border-box !important;
+  }
+}
+
+/* Asegurar que los acordeones mantengan su ancho completo */
+.venta-main .accordion-item {
+  min-width: max-content;
+}
+
+.venta-main .accordion-header .d-flex {
+  min-width: max-content;
+}
+
+.venta-main .accordion-button {
+  min-width: max-content;
+}
+
+.venta-main .accordion-button span {
+  flex-shrink: 0;
 }
 
 /* Tablas dentro de acordeones en ventas - con scroll horizontal */
@@ -1029,12 +1401,101 @@
   padding: 0.5rem;
 }
 
+/* Botones de acción en acordeones - mismo formato que tablas unificadas */
+.venta-main .accordion .btn-group {
+  gap: 0 !important;
+  display: inline-flex !important;
+}
+
+.venta-main .accordion .btn-group .btn,
+.venta-main .accordion .btn-group .btn-sm,
+.venta-main .accordion .btn-group a.btn,
+.venta-main .accordion .btn-group a.btn-sm {
+  padding: 0.4rem 0.75rem !important;
+  font-size: 0.875rem !important;
+  border-radius: 0 !important;
+  border-right: 1px solid rgba(0, 0, 0, 0.1) !important;
+  transition: all 0.15s ease !important;
+}
+
+.venta-main .accordion .btn-group .btn:first-child,
+.venta-main .accordion .btn-group .btn-sm:first-child,
+.venta-main .accordion .btn-group a.btn:first-child,
+.venta-main .accordion .btn-group a.btn-sm:first-child {
+  border-top-left-radius: 0.375rem !important;
+  border-bottom-left-radius: 0.375rem !important;
+}
+
+.venta-main .accordion .btn-group .btn:last-child,
+.venta-main .accordion .btn-group .btn-sm:last-child,
+.venta-main .accordion .btn-group a.btn:last-child,
+.venta-main .accordion .btn-group a.btn-sm:last-child {
+  border-top-right-radius: 0.375rem !important;
+  border-bottom-right-radius: 0.375rem !important;
+  border-right: none !important;
+}
+
+.venta-main .accordion .btn-group .btn-warning {
+  background-color: #ffc107;
+  border-color: #ffc107;
+  color: #000;
+}
+
+.venta-main .accordion .btn-group .btn-warning:hover {
+  background-color: #ffca2c;
+  border-color: #ffc720;
+}
+
+.venta-main .accordion .btn-group .btn-info {
+  background-color: #0dcaf0;
+  border-color: #0dcaf0;
+  color: #000;
+}
+
+.venta-main .accordion .btn-group .btn-info:hover {
+  background-color: #31d2f2;
+  border-color: #25cff2;
+}
+
+.venta-main .accordion .btn-group .btn-danger {
+  background-color: #dc3545;
+  border-color: #dc3545;
+  color: #fff;
+}
+
+.venta-main .accordion .btn-group .btn-danger:hover {
+  background-color: #bb2d3b;
+  border-color: #b02a37;
+}
+
 /* Asegurar que las tablas mantengan su estructura */
 .venta-main .accordion .table th,
 .venta-main .accordion .table td {
   border: 1px solid #dee2e6;
   vertical-align: middle;
   text-align: center;
+}
+
+/* Línea vertical separadora antes de la columna Subtotal - baja hasta el final (igual que editar_compra) */
+.venta-main .accordion .unified-table thead th:nth-child(5),
+.venta-main .accordion .unified-table tbody td:nth-child(5) {
+  border-left: 1px solid #dee2e6 !important;
+}
+
+/* Asegurar que la línea continúe en todas las filas del tbody */
+.venta-main .accordion .unified-table tbody tr td:nth-child(5) {
+  border-left: 1px solid #dee2e6 !important;
+}
+
+/* Aplicar borde también a la celda del precio total en tfoot */
+.venta-main .accordion .unified-table tfoot tr th.text-center:last-child,
+.venta-main .accordion .unified-table tfoot tr th:last-child {
+  border-left: 1px solid #dee2e6 !important;
+}
+
+/* Agregar padding-right a la celda que contiene "Total venta:" para separarla de la línea */
+.venta-main .accordion .unified-table tfoot tr th.text-end {
+  padding-right: 1.5rem !important;
 }
 
 /* Scroll suave para tablas en móviles */
@@ -1056,13 +1517,517 @@
   background: #a8a8a8;
 }
 
+/* Estilos para action-bar, table-info y paginación - igual que tablas unificadas */
+.venta-main .action-bar {
+  margin-bottom: 1rem;
+}
+
+.venta-main .table-info {
+  font-size: 0.875rem;
+  color: #6c757d;
+}
+
+.venta-main .table-info .text-muted {
+  color: #6c757d !important;
+}
+
+/* Estilos para selector "Mostrar" - igual que tablas unificadas */
+.venta-main select[name="mostrar"],
+.venta-main select[name="mostrar"].form-select,
+.venta-main select[name="mostrar"].form-select-sm {
+  display: inline-block !important;
+  width: auto !important;
+  min-width: 65px !important;
+  padding: 0.4rem 1.75rem 0.4rem 0.6rem !important;
+  font-size: 0.9rem !important;
+  font-weight: 400 !important;
+  color: #495057 !important;
+  background-color: #fff !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.5rem center !important;
+  background-size: 16px 12px !important;
+  border: 1px solid #d0d0d0 !important;
+  border-radius: 0.375rem !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  transition: border-color 0.15s ease-in-out !important;
+  line-height: 1.5 !important;
+}
+
+.venta-main select[name="mostrar"]::-ms-expand {
+  display: none !important;
+}
+
+.venta-main select[name="mostrar"]:hover {
+  border-color: #adb5bd !important;
+}
+
+.venta-main select[name="mostrar"]:focus {
+  border-color: #86b7fe !important;
+  outline: 0 !important;
+  box-shadow: 0 0 0 0.15rem rgba(13, 110, 253, 0.1) !important;
+}
+
+/* Estilos para paginación - diseño con botones separados */
+.venta-main .pagination {
+  margin-bottom: 0 !important;
+  gap: 6px !important;
+  border: none !important;
+  background: transparent !important;
+  display: inline-flex !important;
+  overflow: visible !important;
+}
+
+.venta-main .pagination .page-item {
+  margin: 0 !important;
+}
+
+.venta-main .pagination .page-link {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  max-width: 34px !important;
+  max-height: 34px !important;
+  border-radius: 6px !important;
+  background-color: #e9ecef !important;
+  color: #495057 !important;
+  border: 1px solid #ced4da !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-family: var(--bs-font-sans-serif) !important;
+  font-size: 0.9rem !important;
+  font-weight: 500 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+  user-select: auto !important;
+  text-align: center !important;
+  line-height: 1 !important;
+  position: relative !important;
+}
+
+.venta-main .pagination .page-link i {
+  display: inline-flex !important;
+  font-size: 0.9rem !important;
+  color: inherit !important;
+}
+
+.venta-main .pagination .page-item:not(.active):not(.disabled) .page-link:hover {
+  color: #495057 !important;
+  background-color: #dee2e6 !important;
+  border-color: #adb5bd !important;
+  z-index: 2 !important;
+}
+
+.venta-main .pagination .page-item.active .page-link {
+  background-color: #6c757d !important;
+  border-color: #6c757d !important;
+  color: #fff !important;
+  z-index: 3 !important;
+  font-weight: 500 !important;
+}
+
+.venta-main .pagination .page-item.active .page-link:hover {
+  background-color: #5c636a !important;
+  border-color: #5c636a !important;
+  color: #fff !important;
+}
+
+.venta-main .pagination .page-item.disabled .page-link {
+  color: #6c757d !important;
+  opacity: 0.5 !important;
+  cursor: not-allowed !important;
+  background-color: #e9ecef !important;
+  border: 1px solid #ced4da !important;
+  pointer-events: none !important;
+}
+
+.venta-main .pagination .page-item.disabled .page-link i {
+  color: #6c757d !important;
+}
+
+.venta-main .pagination .page-link span {
+  display: inline !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
+}
+
+/* Estilos para panel de filtros - igual que productos */
+.filter-panel-overlay {
+  position: fixed;
+  top: 64px;
+  left: 280px;
+  right: 0;
+  bottom: 0;
+  width: calc(100vw - 280px);
+  height: calc(100vh - 64px);
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 10050 !important;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+  display: none;
+}
+
+.filter-panel-overlay.active {
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: block !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+}
+
+.filter-panel {
+  position: fixed;
+  top: 0;
+  right: -40%;
+  width: 40%;
+  max-width: 380px;
+  height: 100vh;
+  background-color: #fff;
+  box-shadow: -2px 0 10px rgba(0, 0, 0, 0.1);
+  z-index: 10060 !important;
+  transition: right 0.3s ease;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  overflow-x: hidden;
+  border-radius: 1rem 0 0 1rem;
+}
+
+.filter-panel.active {
+  right: 0;
+  display: flex !important;
+}
+
+.filter-panel-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.filter-panel-title {
+  margin: 0;
+  color: #222;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.filter-panel-body {
+  flex: 1;
+  padding: 1rem 1.5rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
+.filter-panel-footer {
+  padding: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+  background-color: #fff;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+}
+
+.filter-section {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+  background-color: #fff;
+  overflow: hidden;
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
+.filter-section-header {
+  padding: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.2s;
+}
+
+.filter-section-header:hover {
+  background-color: #f8f9fa;
+}
+
+.filter-section-title {
+  font-weight: 600;
+  color: #222;
+  font-size: 0.95rem;
+}
+
+.filter-section-icon {
+  color: #6b7280;
+  font-size: 0.875rem;
+  transition: transform 0.2s;
+}
+
+.filter-section-content {
+  padding: 0 1rem 1rem 1rem;
+  max-height: 400px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
+.filter-options-list {
+  max-height: 300px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
+.filter-group-header {
+  font-weight: 600;
+  color: #374151;
+  font-size: 0.875rem;
+  padding: 0.5rem 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.2s;
+  border-radius: 0.25rem;
+  padding-left: 0.5rem;
+  margin-left: -0.5rem;
+}
+
+/* Estilos para badges de estado en filtros - diseño cuadrado como en ventas y compras */
+.filter-option .badge {
+  border-radius: 0.375rem !important;
+  padding: 0.4em 0.75em !important;
+  font-size: 0.85rem !important;
+  font-weight: 500 !important;
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: auto !important;
+  flex-shrink: 0 !important;
+}
+
+.filter-option .badge.bg-success,
+.filter-option .badge.bg-warning,
+.filter-option .badge.bg-danger {
+  color: #fff !important;
+}
+
+.filter-option .badge.bg-success {
+  background-color: #198754 !important;
+}
+
+.filter-option .badge.bg-warning {
+  background-color: #ffc107 !important;
+}
+
+.filter-option .badge.bg-danger {
+  background-color: #dc3545 !important;
+}
+
+.filter-option:hover {
+  background-color: #f9fafb;
+}
+
+.filter-option input[type="radio"],
+.filter-option input[type="checkbox"] {
+  margin-right: 0.75rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  cursor: pointer;
+  accent-color: #3b82f6;
+}
+
+.filter-option span {
+  color: #374151;
+  font-size: 0.875rem;
+  flex: 1;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+/* Estilos para el rango personalizado de fechas */
+.filter-section-content .d-flex {
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+}
+
+.filter-section-content input[type="date"] {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+}
+
+.filter-section-content .bi-arrow-right {
+  flex-shrink: 0;
+  margin: 0 0.5rem;
+}
+
+/* Estilos para modo oscuro del panel de filtros */
+[data-theme="dark"] .filter-panel {
+  background-color: #282828 !important;
+  box-shadow: -2px 0 10px rgba(0, 0, 0, 0.3) !important;
+}
+
+[data-theme="dark"] .filter-panel-header {
+  background-color: #323232 !important;
+  border-color: #444 !important;
+}
+
+[data-theme="dark"] .filter-panel-footer {
+  background-color: #282828 !important;
+  border-top: 1px solid #444 !important;
+}
+
+[data-theme="dark"] .filter-panel-title,
+[data-theme="dark"] .filter-section-title,
+[data-theme="dark"] .filter-option span {
+  color: #fff !important;
+}
+
+[data-theme="dark"] .filter-section {
+  background-color: #282828 !important;
+  border-color: #444 !important;
+}
+
+[data-theme="dark"] .filter-section-header:hover {
+  background-color: #323232 !important;
+}
+
+[data-theme="dark"] .filter-option:hover {
+  background-color: #323232 !important;
+}
+
+[data-theme="dark"] .filter-group-header {
+  color: #fff !important;
+}
+
+[data-theme="dark"] .filter-panel-header .text-primary {
+  color: #60a5fa !important;
+}
+
+[data-theme="dark"] .filter-panel-header .btn-close {
+  filter: brightness(0) invert(1) !important;
+}
+
+/* Responsive para overlay */
+@media (max-width: 768px) {
+  .filter-panel-overlay {
+    top: 64px !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: calc(100vh - 64px) !important;
+  }
+  
+  #venta-categoria-options {
+    z-index: 1060 !important;
+    width: 100% !important;
+    position: absolute !important;
+    top: 100% !important;
+    left: 0 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    background: white !important;
+  }
+  
+  #venta-categoria-container {
+    overflow: visible !important;
+  }
+  
+  .modal-body {
+    overflow: visible !important;
+  }
+  
+  .mb-3.position-relative {
+    overflow: visible !important;
+  }
+  
+  .filter-panel {
+    width: 100%;
+    right: -100%;
+    border-radius: 0;
+  }
+  
+  .filter-panel.active {
+    right: 0;
+  }
+  
+  /* Botones del modal footer en móvil - ocupar todo el ancho y apilarse */
+  #addManualModal .modal-footer,
+  #editVentaModal .modal-footer {
+    padding: 1rem !important;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  
+  #addManualModal .modal-footer .btn,
+  #editVentaModal .modal-footer .btn {
+    width: 100%;
+    margin: 0;
+  }
+}
+
 
 
 /* Ancho fijo para los badges de estado en acordeones */
 .badge-estado {
-  min-width: 130px;
+  width: 240px;
+  min-width: 240px;
   text-align: center;
   display: inline-block;
+}
+
+/* Badges de cantidad con bordes redondeados */
+.venta-main .badge.bg-secondary.rounded {
+  border-radius: 50rem !important;
+  padding: 0.5em 0.75em !important;
+}
+
+/* Estilos para el botón de filtros */
+#filterBtn {
+  transition: all 0.15s ease-in-out !important;
+}
+
+#filterBtn:hover {
+  transform: translateY(-1px) !important;
+  background-color: transparent !important;
+  border-color: #0d6efd !important;
+  color: #0d6efd !important;
+}
+
+#filterBtn:active {
+  transform: scale(0.95) !important;
 }
 
 .action-bar .form-control[type="text"]::placeholder,
@@ -1077,6 +2042,31 @@
 }
 
 /* Modo oscuro para ventas */
+[data-theme="dark"] .accordion-button {
+  color: #e0e0e0 !important;
+}
+
+[data-theme="dark"] .accordion-button .fw-bold,
+[data-theme="dark"] .accordion-button span.fw-bold,
+[data-theme="dark"] .venta-main .accordion-button .fw-bold,
+[data-theme="dark"] .venta-main .accordion-button span.fw-bold {
+  color: #6a11cb !important;
+}
+
+[data-theme="dark"] .accordion-button .fw-bold *:not(.bi-receipt),
+[data-theme="dark"] .accordion-button span.fw-bold *:not(.bi-receipt),
+[data-theme="dark"] .venta-main .accordion-button .fw-bold *:not(.bi-receipt),
+[data-theme="dark"] .venta-main .accordion-button span.fw-bold *:not(.bi-receipt) {
+  color: inherit !important;
+}
+
+[data-theme="dark"] .accordion-button .bi-receipt,
+[data-theme="dark"] .venta-main .accordion-button .bi-receipt,
+[data-theme="dark"] .accordion-button span.fw-bold .bi-receipt,
+[data-theme="dark"] .accordion-button .fw-bold .bi-receipt {
+  color: #2575fc !important;
+}
+
 [data-theme="dark"] .venta-main .accordion .table {
   background: #2d2d2d;
   color: #e0e0e0;
@@ -1133,13 +2123,438 @@
   border-top-right-radius: 0.5rem !important;
   border-bottom-right-radius: 0.5rem !important;
 }
+[data-theme="dark"] textarea#observaciones.form-control {
+  background: #23272b !important;
+  color: #fff !important;
+  border-color: #444 !important;
+}
+[data-theme="dark"] textarea#observaciones.form-control:focus {
+  background: #23272b !important;
+  color: #fff !important;
+  border-color: #0d6efd !important;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15) !important;
+}
+[data-theme="dark"] .carrito-cantidad-input {
+  background: #23272b !important;
+  color: #fff !important;
+  border-color: #444 !important;
+}
+[data-theme="dark"] .carrito-cantidad-input:focus {
+  background: #23272b !important;
+  color: #fff !important;
+  border-color: #0d6efd !important;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15) !important;
+}
+/* Mostrar flechas de los inputs numéricos de cantidad */
+.carrito-cantidad-input::-webkit-inner-spin-button,
+.carrito-cantidad-input::-webkit-outer-spin-button {
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: block !important;
+  height: 20px !important;
+  width: 20px !important;
+  cursor: pointer;
+}
+.carrito-cantidad-input {
+  -moz-appearance: number-input !important;
+  appearance: textfield !important;
+}
+
+/* Estilos de modo oscuro para paginación - diseño con botones separados */
+[data-theme="dark"] .venta-main .pagination .page-link {
+  background-color: #343a40 !important;
+  color: #e9ecef !important;
+  border-color: #495057 !important;
+}
+
+[data-theme="dark"] .venta-main .pagination .page-link i {
+  color: #e9ecef !important;
+}
+
+[data-theme="dark"] .venta-main .pagination .page-item:not(.active):not(.disabled) .page-link:hover {
+  background-color: #495057 !important;
+  color: #e9ecef !important;
+  border-color: #6c757d !important;
+}
+
+[data-theme="dark"] .venta-main .pagination .page-item.active .page-link {
+  background-color: #e9ecef !important;
+  border-color: #e9ecef !important;
+  color: #212529 !important;
+}
+
+[data-theme="dark"] .venta-main .pagination .page-item.disabled .page-link {
+  background-color: #343a40 !important;
+  border-color: #495057 !important;
+  color: #6c757d !important;
+  opacity: 1 !important;
+}
+
+[data-theme="dark"] .venta-main .pagination .page-item.disabled .page-link i {
+  color: #6c757d !important;
+}
+
+[data-theme="dark"] .venta-main .table-info {
+  color: #adb5bd !important;
+}
+
+[data-theme="dark"] .venta-main .table-info .text-muted,
+[data-theme="dark"] .venta-main .table-info span.text-muted,
+[data-theme="dark"] .venta-main .table-info label,
+[data-theme="dark"] .venta-main .table-info label span.text-muted {
+  color: #adb5bd !important;
+}
+
+[data-theme="dark"] .venta-main select[name="mostrar"],
+[data-theme="dark"] .venta-main select[name="mostrar"].form-select,
+[data-theme="dark"] .venta-main select[name="mostrar"].form-select-sm {
+  background-color: #2d2d2d !important;
+  color: #e9ecef !important;
+  border-color: #495057 !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23e9ecef' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.5rem center !important;
+  background-size: 16px 12px !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+}
+
+[data-theme="dark"] .venta-main select[name="mostrar"]:hover,
+[data-theme="dark"] .venta-main select[name="mostrar"].form-select:hover,
+[data-theme="dark"] .venta-main select[name="mostrar"].form-select-sm:hover {
+  border-color: #6c757d !important;
+}
+
+[data-theme="dark"] .venta-main select[name="mostrar"]:focus,
+[data-theme="dark"] .venta-main select[name="mostrar"].form-select:focus,
+[data-theme="dark"] .venta-main select[name="mostrar"].form-select-sm:focus {
+  border-color: #86b7fe !important;
+}
 </style>
 {% endblock %}
 
 {% block extra_scripts %}
 {{ block.super }}
+<script src="{% static 'venta/js/ventas.js' %}"></script>
 <script>
+// Función para actualizar badge de filtros
+function updateFilterBadge() {
+  const filterCount = document.getElementById('filterCount');
+  if (!filterCount) return;
+  
+  // Contar checkboxes de estado marcados en el formulario
+  const estadosMarcados = document.querySelectorAll('#filterForm input[name="filter_estado"]:checked');
+  const cantidadEstados = estadosMarcados.length;
+  
+  // Contar checkboxes de bodegas marcados
+  const bodegasMarcadas = document.querySelectorAll('#filterForm input[name="filter_bodega"]:checked');
+  const cantidadBodegas = bodegasMarcadas.length;
+  
+  // Contar checkboxes de tiendas marcados
+  const tiendasMarcadas = document.querySelectorAll('#filterForm input[name="filter_tienda"]:checked');
+  const cantidadTiendas = tiendasMarcadas.length;
+  
+  // Contar si hay fechas en los inputs del formulario
+  const fechaInicioInput = document.getElementById('fecha-inicio-custom');
+  const fechaFinInput = document.getElementById('fecha-fin-custom');
+  const tieneFechaInicio = fechaInicioInput && fechaInicioInput.value ? 1 : 0;
+  const tieneFechaFin = fechaFinInput && fechaFinInput.value ? 1 : 0;
+  const tieneFiltroFecha = tieneFechaInicio || tieneFechaFin ? 1 : 0;
+  
+  const totalFilters = tieneFiltroFecha + cantidadEstados + cantidadBodegas + cantidadTiendas;
+  
+  filterCount.textContent = `(${totalFilters})`;
+}
+
+// Función para abrir/cerrar panel de filtros
+function toggleFilterPanel() {
+  const panel = document.getElementById('filterPanel');
+  const overlay = document.getElementById('filterOverlay');
+  
+  if (panel && overlay) {
+    const isActive = panel.classList.contains('active');
+    
+    if (isActive) {
+      // Cerrar panel
+      panel.classList.remove('active');
+      overlay.classList.remove('active');
+      document.body.style.overflow = '';
+      setTimeout(() => {
+        panel.style.display = 'none';
+        overlay.style.display = 'none';
+      }, 300);
+    } else {
+      // Abrir panel
+      overlay.style.display = 'block';
+      panel.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+      
+      overlay.style.zIndex = '10050';
+      overlay.style.opacity = '1';
+      overlay.style.visibility = 'visible';
+      overlay.style.backdropFilter = 'blur(4px)';
+      overlay.style.webkitBackdropFilter = 'blur(4px)';
+      panel.style.zIndex = '10060';
+      
+      setTimeout(() => {
+        overlay.classList.add('active');
+        panel.classList.add('active');
+      }, 10);
+    }
+  }
+}
+
+// Función para toggle de secciones
+function toggleFilterSection(sectionName) {
+  const content = document.getElementById(`${sectionName}-content`);
+  const icon = document.getElementById(`${sectionName}-icon`);
+  
+  if (content && icon) {
+    const isOpen = content.style.display !== 'none';
+    
+    if (isOpen) {
+      content.style.display = 'none';
+      icon.classList.remove('bi-chevron-up');
+      icon.classList.add('bi-chevron-down');
+    } else {
+      content.style.display = 'block';
+      icon.classList.remove('bi-chevron-down');
+      icon.classList.add('bi-chevron-up');
+    }
+  }
+}
+
+// Función para establecer rangos de fechas predefinidos
+function setDateRange(range) {
+  const fechaInicioInput = document.getElementById('fecha-inicio-custom');
+  const fechaFinInput = document.getElementById('fecha-fin-custom');
+  const hoy = new Date();
+  let fechaInicio = new Date();
+  let fechaFin = new Date();
+  
+  // Desmarcar todos los radio buttons
+  document.querySelectorAll('input[name="date_range"]').forEach(radio => {
+    radio.checked = false;
+  });
+  
+  // Marcar el seleccionado
+  const selectedRadio = document.getElementById(`date-${range}`);
+  if (selectedRadio) {
+    selectedRadio.checked = true;
+  }
+  
+  switch(range) {
+    case 'hoy':
+      fechaInicio = new Date(hoy);
+      fechaFin = new Date(hoy);
+      break;
+    case 'ultimos_7':
+      fechaInicio.setDate(hoy.getDate() - 7);
+      fechaFin = new Date(hoy);
+      break;
+    case 'ultimos_30':
+      fechaInicio.setDate(hoy.getDate() - 30);
+      fechaFin = new Date(hoy);
+      break;
+    case 'ultimos_90':
+      fechaInicio.setDate(hoy.getDate() - 90);
+      fechaFin = new Date(hoy);
+      break;
+    case 'ultimos_180':
+      fechaInicio.setDate(hoy.getDate() - 180);
+      fechaFin = new Date(hoy);
+      break;
+    case 'ultimo_ano':
+      fechaInicio.setDate(hoy.getDate() - 365);
+      fechaFin = new Date(hoy);
+      break;
+  }
+  
+  // Formatear fechas como YYYY-MM-DD
+  const formatDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+  
+  if (fechaInicioInput) {
+    fechaInicioInput.value = formatDate(fechaInicio);
+  }
+  if (fechaFinInput) {
+    fechaFinInput.value = formatDate(fechaFin);
+  }
+  
+  updateFilterBadge();
+}
+
+// Hacer funciones globales
+window.toggleFilterPanel = toggleFilterPanel;
+window.toggleFilterSection = toggleFilterSection;
+window.setDateRange = setDateRange;
+window.updateFilterBadge = updateFilterBadge;
+
 document.addEventListener('DOMContentLoaded', function() {
+  // Inicializar badge de filtros basado en la URL
+  const filterCount = document.getElementById('filterCount');
+  if (filterCount) {
+    const urlParams = new URLSearchParams(window.location.search);
+    const fechaInicio = urlParams.get('fecha_inicio');
+    const fechaFin = urlParams.get('fecha_fin');
+    const estados = urlParams.getAll('filter_estado');
+    const bodegas = urlParams.getAll('filter_bodega');
+    const tiendas = urlParams.getAll('filter_tienda');
+    const tieneFiltroFecha = fechaInicio || fechaFin ? 1 : 0;
+    const totalFilters = tieneFiltroFecha + estados.length + bodegas.length + tiendas.length;
+    filterCount.textContent = `(${totalFilters})`;
+  }
+  
+  // Actualizar badge cuando cambien los checkboxes
+  updateFilterBadge();
+  
+  // Asegurar que el panel esté oculto al cargar
+  const filterPanel = document.getElementById('filterPanel');
+  const filterOverlay = document.getElementById('filterOverlay');
+  if (filterPanel) {
+    filterPanel.style.display = 'none';
+    filterPanel.classList.remove('active');
+  }
+  if (filterOverlay) {
+    filterOverlay.style.display = 'none';
+    filterOverlay.classList.remove('active');
+  }
+  
+  // Event listener para el botón de filtros
+  const filterBtn = document.getElementById('filterBtn');
+  if (filterBtn) {
+    filterBtn.addEventListener('click', toggleFilterPanel);
+  }
+  
+  // Event listener para cerrar panel con el botón close
+  const closeBtn = document.querySelector('.filter-panel-header .btn-close');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', toggleFilterPanel);
+  }
+  
+  // Event listener para cerrar panel con el overlay
+  if (filterOverlay) {
+    filterOverlay.addEventListener('click', toggleFilterPanel);
+  }
+  
+  // Event listener para el formulario de filtros
+  const filterForm = document.getElementById('filterForm');
+  if (filterForm) {
+    filterForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const formData = new FormData(filterForm);
+      const url = new URL(window.location.href);
+      
+      // Limpiar parámetros de filtros anteriores
+      url.searchParams.delete('fecha_inicio');
+      url.searchParams.delete('fecha_fin');
+      url.searchParams.delete('filter_estado');
+      url.searchParams.delete('filter_bodega');
+      url.searchParams.delete('filter_tienda');
+      url.searchParams.set('page', '1'); // Resetear a página 1
+      
+      // Agregar nuevos filtros
+      const fechaInicio = formData.get('fecha_inicio');
+      const fechaFin = formData.get('fecha_fin');
+      const estados = formData.getAll('filter_estado');
+      const bodegas = formData.getAll('filter_bodega');
+      const tiendas = formData.getAll('filter_tienda');
+      
+      if (fechaInicio) {
+        url.searchParams.set('fecha_inicio', fechaInicio);
+      }
+      if (fechaFin) {
+        url.searchParams.set('fecha_fin', fechaFin);
+      }
+      
+      // Agregar estados seleccionados
+      estados.forEach(estado => {
+        if (estado) {
+          url.searchParams.append('filter_estado', estado);
+        }
+      });
+      
+      // Agregar bodegas seleccionadas
+      bodegas.forEach(bodega => {
+        if (bodega) {
+          url.searchParams.append('filter_bodega', bodega);
+        }
+      });
+      
+      // Agregar tiendas seleccionadas
+      tiendas.forEach(tienda => {
+        if (tienda) {
+          url.searchParams.append('filter_tienda', tienda);
+        }
+      });
+      
+      // Preservar otros parámetros
+      if (formData.get('search')) {
+        url.searchParams.set('search', formData.get('search'));
+      }
+      if (formData.get('mostrar')) {
+        url.searchParams.set('mostrar', formData.get('mostrar'));
+      }
+      if (formData.get('orden')) {
+        url.searchParams.set('orden', formData.get('orden'));
+      }
+      
+      toggleFilterPanel();
+      window.location.href = url.toString();
+    });
+  }
+  
+  // Si hay filtros en la URL, abrir las secciones correspondientes
+  const urlParams = new URLSearchParams(window.location.search);
+  
+  // Abrir sección de bodegas si hay filtros activos
+  if (urlParams.getAll('filter_bodega').length > 0) {
+    const bodegaContent = document.getElementById('bodega-content');
+    const bodegaIcon = document.getElementById('bodega-icon');
+    if (bodegaContent && bodegaIcon) {
+      bodegaContent.style.display = 'block';
+      bodegaIcon.classList.remove('bi-chevron-down');
+      bodegaIcon.classList.add('bi-chevron-up');
+    }
+  }
+  
+  // Abrir sección de tiendas si hay filtros activos
+  if (urlParams.getAll('filter_tienda').length > 0) {
+    const tiendaContent = document.getElementById('tienda-content');
+    const tiendaIcon = document.getElementById('tienda-icon');
+    if (tiendaContent && tiendaIcon) {
+      tiendaContent.style.display = 'block';
+      tiendaIcon.classList.remove('bi-chevron-down');
+      tiendaIcon.classList.add('bi-chevron-up');
+    }
+  }
+  if (urlParams.get('fecha_inicio') || urlParams.get('fecha_fin')) {
+    const fechaContent = document.getElementById('fecha-content');
+    const fechaIcon = document.getElementById('fecha-icon');
+    if (fechaContent && fechaIcon) {
+      fechaContent.style.display = 'block';
+      fechaIcon.classList.remove('bi-chevron-down');
+      fechaIcon.classList.add('bi-chevron-up');
+    }
+  }
+  
+  // Si hay estados en la URL, abrir la sección de estados
+  if (urlParams.getAll('filter_estado').length > 0) {
+    const estadoContent = document.getElementById('estado-content');
+    const estadoIcon = document.getElementById('estado-icon');
+    if (estadoContent && estadoIcon) {
+      estadoContent.style.display = 'block';
+      estadoIcon.classList.remove('bi-chevron-down');
+      estadoIcon.classList.add('bi-chevron-up');
+    }
+  }
+  
+  // Mobile menu toggle
   var btn = document.getElementById('mobileMenuToggle');
   var sidebar = document.getElementById('sidebar');
   var overlay = document.getElementById('sidebarOverlay');
@@ -1153,6 +2568,251 @@ document.addEventListener('DOMContentLoaded', function() {
       overlay.classList.remove('active');
     });
   }
+  
+  // Event listener para mostrar/ocultar input personalizado en modal de limpiar historial
+  const cantidadEliminarVentas = document.getElementById('cantidad_eliminar_ventas');
+  if (cantidadEliminarVentas) {
+    cantidadEliminarVentas.addEventListener('change', function() {
+      const inputCustom = document.getElementById('input_custom_ventas');
+      if (inputCustom) {
+        inputCustom.style.display = this.value === 'custom' ? 'block' : 'none';
+      }
+    });
+  }
 });
 </script>
+
+<style>
+/* Iconos en negro en los botones de acciones - modo claro */
+.btn-group .btn i,
+.unified-table .btn-group .btn i {
+  color: #000 !important;
+}
+
+/* Iconos en blanco en modo oscuro */
+[data-theme="dark"] .btn-group .btn i,
+[data-theme="dark"] .unified-table .btn-group .btn i {
+  color: #fff !important;
+}
+
+/* Estilos para autocompletado con espacio de separación */
+#autocomplete_suggestions {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid #dee2e6;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  background: white;
+  margin-top: 2px;
+}
+
+#autocomplete_suggestions .list-group-item {
+  border: none;
+  border-bottom: 1px solid #f8f9fa;
+  padding: 0.25rem 0.75rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+#autocomplete_suggestions .list-group-item > div {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#autocomplete_suggestions .list-group-item .badge {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+#autocomplete_suggestions .list-group-item:hover,
+#autocomplete_suggestions .list-group-item.active {
+  background-color: #f8f9fa;
+  border-color: #dee2e6;
+}
+
+#autocomplete_suggestions .list-group-item:last-child {
+  border-bottom: none;
+}
+
+
+/* Estilos para selector de categoría en ventas */
+#venta-categoria-container,
+#venta-categoria-container {
+  cursor: pointer;
+  min-height: calc(1.5em + 0.75rem + 2px);
+  padding: 0.375rem 45px 0.375rem 0.75rem;
+  border: 1px solid #ced4da;
+  border-radius: 0.375rem;
+  background-color: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+#venta-categorias-selected {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+#venta-categoria {
+  cursor: pointer;
+  background-color: transparent;
+  flex: 1 1 auto;
+  min-width: 150px;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0.375rem 0.5rem !important;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+#venta-categoria-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+}
+
+/* Animación de rotación para la flecha de categoría en ventas */
+#venta-categoria-btn i {
+  transition: transform 0.3s ease !important;
+  display: inline-block;
+  transform: rotate(0deg) !important;
+}
+
+#venta-categoria-btn.open i {
+  transform: rotate(180deg) !important;
+}
+
+/* Evitar que el hover mueva el icono */
+#venta-categoria-btn:hover i {
+  transform: rotate(0deg) !important;
+}
+
+#venta-categoria-btn.open:hover i {
+  transform: rotate(180deg) !important;
+  border: none;
+  background: transparent;
+  pointer-events: auto;
+  padding: 0.375rem 0.5rem;
+}
+
+#venta-categoria-container #venta-categoria-btn:hover {
+  background-color: #e9ecef !important;
+  border-radius: 50% !important;
+  transition: background-color 0.2s ease !important;
+  color: inherit !important;
+  transform: translateY(-50%) !important; /* Mantener posición original */
+}
+
+#venta-categoria-container #venta-categoria-btn.open:hover {
+  transform: translateY(-50%) !important; /* Mantener posición original */
+}
+
+/* Modo oscuro - eliminar fondo y borde del botón de categoría */
+[data-theme="dark"] #venta-categoria-container #venta-categoria-btn {
+  color: var(--text-color, #f1f5f9) !important;
+  background-color: transparent !important;
+  border: none !important;
+}
+
+[data-theme="dark"] #venta-categoria-container #venta-categoria-btn:hover {
+  background-color: #444 !important;
+  color: var(--text-color, #f1f5f9) !important;
+}
+
+#venta-categoria-options {
+  position: absolute !important;
+  z-index: 1060 !important;
+  display: none;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid #dee2e6;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  background: white !important;
+  margin-top: 2px;
+  left: 0 !important;
+  top: 100% !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Asegurar que el contenedor padre no corte las opciones */
+#venta-categoria-container {
+  overflow: visible !important;
+}
+
+/* Asegurar que el modal-body no corte las opciones */
+.modal-body {
+  overflow: visible !important;
+}
+
+/* Asegurar que el mb-3.position-relative no corte las opciones */
+.mb-3.position-relative {
+  overflow: visible !important;
+}
+
+#venta-categoria-options .list-group-item {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  border-bottom: 1px solid #f8f9fa;
+  transition: background-color 0.2s;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#venta-categoria-options .list-group-item:hover {
+  background-color: #f8f9fa;
+}
+
+#venta-categoria-options .list-group-item:last-child {
+  border-bottom: none;
+}
+
+#venta-categorias-selected .badge {
+  border-radius: 50rem;
+  padding: 0.4em 0.75em;
+  font-size: 0.85rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+}
+
+#venta-categorias-selected .badge .btn-close {
+  font-size: 0.7em;
+  opacity: 0.8;
+  padding: 0.2em;
+}
+
+[data-theme="dark"] #venta-categoria-container {
+  background-color: #23272b !important;
+  border: 2px solid #444 !important;
+}
+
+[data-theme="dark"] #venta-categoria {
+  color: var(--text-color, #f1f5f9) !important;
+}
+
+[data-theme="dark"] #venta-categoria-options {
+  background-color: #23272b !important;
+  border: 2px solid #444 !important;
+}
+
+[data-theme="dark"] #venta-categoria-options .list-group-item {
+  color: var(--text-color, #f1f5f9);
+  border-bottom-color: #444;
+}
+
+[data-theme="dark"] #venta-categoria-options .list-group-item:hover {
+  background-color: #2d3238;
+}
+</style>
 {% endblock %}

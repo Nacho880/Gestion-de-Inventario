@@ -87,12 +87,12 @@ WSGI_APPLICATION = 'proyecto_principal.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': '',
-        'NAME': '',
-        'USER': '',
-        'PASSWORD': '',
-        'HOST': '',
-        'PORT': '',
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': 'ferreteria2',
+        'USER': 'root',
+        'PASSWORD': '***REMOVED***',
+        'HOST': 'localhost',
+        'PORT': '3306',
     }
 }
 
@@ -167,6 +167,6 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_USE_TLS = True
 EMAIL_PORT = 587
-EMAIL_HOST_USER = ''#Mail de prueba
-EMAIL_HOST_PASSWORD = ''  # la que creaste, no tu contraseña normal-> GOOGLE DJANGO
+EMAIL_HOST_USER = '***REMOVED***'#Mail de prueba
+EMAIL_HOST_PASSWORD = '***REMOVED***'  # la que creaste, no tu contraseña normal-> GOOGLE DJANGO
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER

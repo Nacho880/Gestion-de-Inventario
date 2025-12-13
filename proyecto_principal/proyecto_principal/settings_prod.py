@@ -66,15 +66,26 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'proyecto_principal.wsgi.application'
 
-# Database - Configuración para Railway
+# Database - Configuración MySQL
+# Configura las siguientes variables en tu archivo .env o como variables de entorno:
+# DB_NAME=nombre_de_tu_base_de_datos
+# DB_USER=tu_usuario_mysql
+# DB_PASSWORD=tu_contraseña_mysql
+# DB_HOST=localhost (o la IP de tu servidor MySQL)
+# DB_PORT=3306 (puerto por defecto de MySQL)
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': config('DB_NAME', default='ferreteria'),
+        'NAME': config('DB_NAME', default='gestion_inventario'),
         'USER': config('DB_USER', default='root'),
-        'PASSWORD': config('DB_PASSWORD', default='12345'),
+        'PASSWORD': config('DB_PASSWORD', default=''),
         'HOST': config('DB_HOST', default='localhost'),
         'PORT': config('DB_PORT', default='3306'),
+        'OPTIONS': {
+            'charset': 'utf8mb4',
+            'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+        },
     }
 }
 
@@ -127,6 +138,6 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_USE_TLS = True
 EMAIL_PORT = 587
-EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='***REMOVED***')
-EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='***REMOVED***')
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='tu-email@gmail.com')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='tu-password-de-aplicacion')
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER 

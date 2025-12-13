@@ -16,4 +16,5 @@ urlpatterns = [
     path('<int:proveedor_id>/productos/restaurar/<int:producto_id>/', views.restaurar_producto_proveedor, name='restaurar_producto_proveedor'),
     path('autocomplete_productos/', views.autocomplete_productos_proveedor, name='autocomplete_productos_proveedor'),
     path('validar_codigo/', views.validar_codigo, name='validar_codigo_proveedor'),
+    path('<int:proveedor_id>/detalles/', views.obtener_detalles_proveedor, name='obtener_detalles_proveedor'),
 ]

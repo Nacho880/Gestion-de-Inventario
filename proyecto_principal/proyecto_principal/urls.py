@@ -19,11 +19,11 @@ urlpatterns = [
     # rutas de la app producto
     path('producto/', include('producto.urls')),
 
-    # rutas de la app ventas
-    path('ventas/', include('venta.urls')),
+    # rutas de la app venta
+    path('venta/', include('venta.urls')),
     
-    # rutas de la app compras
-    path('compras/', include('compra.urls')),
+    # rutas de la app compra
+    path('compra/', include('compra.urls')),
     
     path('estadistica/', include('estadistica.urls')),
 ]

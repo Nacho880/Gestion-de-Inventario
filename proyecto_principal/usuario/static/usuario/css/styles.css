@@ -136,7 +136,7 @@ body {
 
 .btn-primary:hover {
   background-color: #2563eb;
-  transform: translateY(-2px) scale(1.03);
+  transform: translateY(-1px);
 }
 
 a {
@@ -242,4 +242,106 @@ a:hover {
 .input-group .form-control:focus {
   border-color: #3a7bd5 !important;
   box-shadow: none !important;
+}
+
+/* --- RESPONSIVE PARA MÓVILES --- */
+@media (max-width: 576px) {
+  body {
+    padding: 0;
+  }
+
+  .container {
+    padding: 0.5rem !important;
+  }
+
+  .login-box {
+    padding: 1.5rem 1.25rem;
+    margin: 0.5rem;
+    border-radius: 12px;
+    max-width: 100% !important;
+  }
+
+  .login-box h2 {
+    font-size: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  #themeToggle {
+    top: 0.5rem;
+    right: 0.5rem;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.9rem;
+  }
+
+  .form-control {
+    padding: 0.6rem 0.8rem;
+    font-size: 16px; /* Evita zoom en iOS */
+  }
+
+  .btn-primary {
+    padding: 0.65rem;
+    font-size: 1rem;
+  }
+
+  .form-label {
+    font-size: 0.95rem;
+  }
+
+  .form-text {
+    font-size: 0.85rem;
+  }
+
+  /* Ajustes para bloques de código de verificación */
+  #codigo-container {
+    gap: 0.35rem !important;
+    flex-wrap: nowrap !important;
+    justify-content: center;
+    overflow-x: auto;
+    padding: 0 0.5rem;
+  }
+
+  #codigo-container input,
+  .codigo-input {
+    width: 45px !important;
+    height: 50px !important;
+    font-size: 1.4rem !important;
+    min-width: 45px;
+    flex: 0 0 auto;
+  }
+
+  /* Ajustes para alertas */
+  .alert {
+    font-size: 0.9rem;
+    padding: 0.6rem 0.9rem;
+  }
+
+  /* Ajustes para texto pequeño */
+  small {
+    font-size: 0.8rem;
+  }
+
+  /* Ajustes para iconos grandes */
+  .bi-person-circle {
+    font-size: 2.5rem !important;
+  }
+
+  /* Ajustes para requisitos de contraseña */
+  #password-requirements {
+    margin-top: 0.75rem;
+  }
+
+  #password-requirements small {
+    font-size: 0.8rem;
+    margin-bottom: 0.25rem;
+  }
+
+  /* Ajustes para enlaces y texto del footer */
+  .text-center small {
+    font-size: 0.85rem;
+  }
+
+  /* Ajustes para checkboxes */
+  .form-check-label {
+    font-size: 0.9rem;
+  }
 }

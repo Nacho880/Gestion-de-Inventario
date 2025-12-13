@@ -26,6 +26,249 @@
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+[data-theme="dark"] .input-group input[type='number'].form-control {
+  background: #23272b !important;
+  color: #fff !important;
+  border-color: #444 !important;
+}
+[data-theme="dark"] .input-group input[type='number'].form-control:focus {
+  background: #23272b !important;
+  color: #fff !important;
+  border-color: #0d6efd !important;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15) !important;
+}
+[data-theme="dark"] textarea#observaciones.form-control {
+  background: #23272b !important;
+  color: #fff !important;
+  border-color: #444 !important;
+}
+[data-theme="dark"] textarea#observaciones.form-control:focus {
+  background: #23272b !important;
+  color: #fff !important;
+  border-color: #0d6efd !important;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15) !important;
+}
+[data-theme="dark"] table tr th,
+[data-theme="dark"] table tr td {
+  background: #23272b !important;
+  color: #fff !important;
+  border-color: #444 !important;
+}
+
+/* Línea vertical separadora antes de la columna Subtotal - baja hasta el final (igual que acordeones) */
+#tabla-productos-edit thead th:nth-child(7),
+#tabla-productos-edit tbody td:nth-child(7) {
+  border-left: 1px solid #dee2e6 !important;
+}
+
+/* Asegurar que la línea continúe en todas las filas del tbody */
+#tabla-productos-edit tbody tr td:nth-child(7) {
+  border-left: 1px solid #dee2e6 !important;
+}
+
+/* Aplicar borde también a la celda del precio total en tfoot */
+#tabla-productos-edit tfoot tr th.text-center:last-child,
+#tabla-productos-edit tfoot tr th:last-child {
+  border-left: 1px solid #dee2e6 !important;
+}
+
+/* Agregar padding-right a la celda que contiene "Total venta:" y "Total a reembolsar:" para separarla de la línea */
+#tabla-productos-edit tfoot tr th.text-end {
+  padding-right: 1.5rem !important;
+}
+
+/* Estilos responsive para móviles */
+@media (max-width: 768px) {
+  .card-body {
+    padding: 1rem !important;
+  }
+  
+  /* Tabla responsive */
+  .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  #tabla-productos-edit {
+    font-size: 0.85rem;
+    min-width: 800px; /* Ancho mínimo para mantener legibilidad */
+  }
+  
+  #tabla-productos-edit th,
+  #tabla-productos-edit td {
+    padding: 0.5rem 0.4rem;
+    white-space: nowrap;
+  }
+  
+  #tabla-productos-edit th {
+    font-size: 0.8rem;
+  }
+  
+  /* Inputs más grandes en móviles */
+  #tabla-productos-edit .input-group input[type="number"] {
+    font-size: 1rem;
+    padding: 0.4rem 0.5rem;
+    min-width: 70px;
+  }
+  
+  #tabla-productos-edit .input-group-text {
+    font-size: 0.85rem;
+    padding: 0.4rem 0.5rem;
+  }
+  
+  /* Badges más pequeños */
+  #tabla-productos-edit .badge {
+    font-size: 0.75rem;
+    padding: 0.3rem 0.5rem;
+  }
+  
+  /* Ajustar columnas específicas */
+  #tabla-productos-edit th.text-center,
+  #tabla-productos-edit td.text-center {
+    text-align: center !important;
+  }
+  
+  /* Información de devolución/agregar más compacta */
+  .devolucion-info,
+  .agregar-info {
+    font-size: 0.7rem !important;
+    margin-top: 0.25rem !important;
+  }
+  
+  /* Footer de tabla */
+  #tabla-productos-edit tfoot th {
+    font-size: 0.85rem;
+    padding: 0.6rem 0.4rem;
+  }
+  
+  /* Observaciones y botón */
+  .row.g-3 {
+    margin-bottom: 1rem !important;
+  }
+  
+  .col-md-10,
+  .col-md-2 {
+    margin-bottom: 1rem;
+  }
+  
+  .col-md-2.d-grid {
+    margin-bottom: 0;
+  }
+  
+  textarea#observaciones {
+    font-size: 0.9rem;
+  }
+  
+  button.btn-warning {
+    font-size: 0.9rem;
+    padding: 0.6rem 1rem;
+  }
+}
+
+/* Estilos para pantallas muy pequeñas (menos de 576px) */
+@media (max-width: 575px) {
+  .container {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  
+  h1 {
+    font-size: 1.5rem !important;
+  }
+  
+  .card-header {
+    padding: 0.75rem 1rem !important;
+    font-size: 1rem !important;
+  }
+  
+  h4 {
+    font-size: 1.1rem !important;
+  }
+  
+  #tabla-productos-edit {
+    font-size: 0.8rem;
+    min-width: 700px;
+  }
+  
+  #tabla-productos-edit th,
+  #tabla-productos-edit td {
+    padding: 0.4rem 0.3rem;
+  }
+  
+  #tabla-productos-edit .input-group input[type="number"] {
+    font-size: 0.95rem;
+    padding: 0.35rem 0.4rem;
+    min-width: 60px;
+  }
+  
+  /* Alert de instrucciones más compacto */
+  .alert {
+    padding: 0.75rem 1rem !important;
+    font-size: 0.9rem;
+  }
+  
+  .alert ul {
+    margin-bottom: 0.5rem;
+    padding-left: 1.2rem;
+  }
+  
+  .alert ul li {
+    margin-bottom: 0.3rem;
+  }
+  
+  .alert-warning {
+    padding: 0.5rem 0.75rem !important;
+    font-size: 0.85rem;
+  }
+}
+
+/* Estilos mejorados para botón de volver */
+.btn-back {
+  background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+  color: #fff !important;
+  border: none;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(108, 117, 125, 0.2);
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.btn-back:hover {
+  background: linear-gradient(135deg, #5a6268 0%, #495057 100%);
+  color: #fff !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+  text-decoration: none;
+}
+
+.btn-back:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(108, 117, 125, 0.25);
+}
+
+.btn-back i {
+  transition: transform 0.3s ease;
+}
+
+.btn-back:hover i {
+  transform: translateX(-3px);
+}
+
+/* Modo oscuro */
+[data-theme="dark"] .btn-back {
+  background: linear-gradient(135deg, #495057 0%, #3d4146 100%);
+  color: #fff !important;
+}
+
+[data-theme="dark"] .btn-back:hover {
+  background: linear-gradient(135deg, #3d4146 0%, #343a40 100%);
+  color: #fff !important;
+}
 </style>
 {% endblock %}
 
@@ -34,26 +277,18 @@
   <!-- Header con título y botones -->
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="fw-bold mb-0 mt-6 mb-2">Editar Venta #{{ venta.numero_venta|default:venta.id_venta }}</h1>
-    <div class="btn-group">
-      <a href="{% url 'ventas' %}" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-2"></i>Volver a ventas
-      </a>
-    </div>
   </div>
   
   <!-- Información importante -->
   <div class="alert alert-info mb-4">
     <h5 class="alert-heading"><i class="bi bi-info-circle me-2"></i>Instrucciones para editar venta</h5>
-    <p class="mb-2"><strong>Para realizar un reembolso:</strong></p>
+    <p class="mb-2"><strong>Nota:</strong> Si reduces la cantidad de algún producto, se generará automáticamente un reembolso por la diferencia.</p>
+    <p class="mb-2"><strong>Para modificar la cantidad:</strong></p>
     <ul class="mb-0">
-      <li>Ingresa la cantidad que deseas <strong>mantener</strong> en la venta (no la cantidad a reembolsar)</li>
-      <li>Si reduces la cantidad, se generará automáticamente un reembolso por la diferencia</li>
+      <li>Ingresa la cantidad que deseas <strong>mantener</strong> en la venta</li>
+      <li>Si reduces la cantidad, se devolverán las unidades al stock del producto</li>
       <li>Si aumentas la cantidad, se agregarán más productos a la venta (si hay stock disponible)</li>
     </ul>
-    <div class="alert alert-warning mt-3 mb-0 py-2 px-3" style="font-size:0.98em;">
-      <i class="bi bi-arrow-repeat me-1"></i>
-      <strong>Nota:</strong> Las unidades reembolsadas se devuelven automáticamente al stock del producto.
-    </div>
   </div>
   
   <div class="card shadow-lg rounded-4">
@@ -63,24 +298,24 @@
     <div class="card-body p-4">
       <form method="post">
         {% csrf_token %}
-        <h4 class="fw-bold mb-3 text-primary"><i class="bi bi-box-seam me-2"></i>Productos vendidos</h4>
+        <h4 class="fw-bold mb-3 text-primary"><i class="bi bi-box-seam me-2"></i>Productos enviados</h4>
         <div class="table-responsive mb-3">
-          <table class="table table-bordered align-middle text-center mb-0" id="tabla-productos-edit">
-            <thead class="table-light">
+          <table class="unified-table mb-0" id="tabla-productos-edit">
+            <thead>
               <tr>
-                <th>Producto</th>
-                <th>Código SKU</th>
-                <th>Cantidad original</th>
-                <th>Cantidad a mantener</th>
-                <th>Precio unitario</th>
-                <th>Subtotal</th>
-                <th>Estado</th>
+                <th class="text-left">Producto</th>
+                <th class="text-left">Código SKU</th>
+                <th class="text-center">Cantidad original</th>
+                <th class="text-center">Cantidad a mantener</th>
+                <th class="text-center">Precio unitario</th>
+                <th class="text-center">Estado</th>
+                <th class="text-center">Subtotal</th>
               </tr>
             </thead>
             <tbody>
               {% for detalle in detalles %}
               <tr class="producto-row" data-producto-id="{{ detalle.producto.id_producto }}">
-                <td>
+                <td class="text-left">
                   <span class="fw-semibold">
                     {% if detalle.producto.nombre and detalle.producto.nombre != '---' and detalle.producto.nombre != '—' and detalle.producto.nombre != '' %}
                       {{ detalle.producto.nombre }}
@@ -91,15 +326,15 @@
                   <br>
                   <small class="text-muted">Stock: {{ detalle.producto.stock_actual }}</small>
                 </td>
-                <td>
+                <td class="text-left">
                   {% with cod=detalle.producto.codigo_set.first %}
                     {% if cod %}{{ cod.codigo }}{% else %}<span class="text-muted fst-italic">Sin código</span>{% endif %}
                   {% endwith %}
                 </td>
                 <td class="text-center">
-                  <span class="badge bg-secondary">{{ detalle.cantidad }} unid.</span>
+                  <span class="badge bg-secondary rounded-pill" style="border-radius: 50rem !important;">{{ detalle.cantidad }} unid.</span>
                 </td>
-                <td>
+                <td class="text-center">
                   <div class="input-group input-group-sm">
                     <input type="number" 
                            name="cantidad_{{ detalle.id_detalle }}" 
@@ -111,43 +346,46 @@
                            required />
                     <span class="input-group-text">unid.</span>
                   </div>
-                  <div class="reembolso-info mt-1 small text-warning d-none">
+                  <div class="devolucion-info mt-1 small text-warning d-none">
                     <i class="bi bi-arrow-return-left"></i> 
-                    <span class="cantidad-reembolso"></span> unidades a reembolsar
+                    <span class="cantidad-devolucion"></span> unidades a reembolsar
                   </div>
                   <div class="agregar-info mt-1 small text-success d-none">
                     <i class="bi bi-plus-circle"></i> 
                     <span class="cantidad-agregar"></span> unidades a agregar
                   </div>
                 </td>
-                <td class="precio-unitario" data-precio="{{ detalle.precio_unitario }}">${{ detalle.precio_unitario|floatformat:0|intcomma }}</td>
-                <td class="subtotal">${{ detalle.subtotal|floatformat:0|intcomma }}</td>
-                <td>
-                  <span class="badge {% if detalle.estado == 'ACTIVO' %}bg-success{% elif detalle.estado == 'PARCIALMENTE_REEMBOLSADO' %}bg-warning{% else %}bg-danger{% endif %}">
-                    {% if detalle.estado == 'PARCIALMENTE_REEMBOLSADO' %}PARCIALMENTE REEMBOLSADO{% else %}{{ detalle.estado|upper }}{% endif %}
+                <td class="text-center precio-unitario" data-precio="{{ detalle.precio_unitario }}">${{ detalle.precio_unitario|floatformat:0|intcomma }}</td>
+                <td class="text-center">
+                  <span class="badge rounded {% if detalle.estado == 'ACTIVO' %}bg-success{% else %}bg-danger{% endif %}" style="border-radius: 0.375rem !important;">
+                    {{ detalle.estado|upper }}
                   </span>
                 </td>
+                <td class="text-center subtotal">${{ detalle.subtotal|floatformat:0|intcomma }}</td>
               </tr>
               {% endfor %}
             </tbody>
             <tfoot>
               <tr>
-                <th colspan="5" class="text-end">Total venta:</th>
-                <th colspan="2" id="total-venta">${{ venta.total_venta|floatformat:0|intcomma }}</th>
+                <th colspan="6" class="text-end">Total venta:</th>
+                <th class="text-center" id="total-venta">${{ venta.total_venta|floatformat:0|intcomma }}</th>
               </tr>
               <tr class="table-warning d-none" id="fila-reembolso">
-                <th colspan="5" class="text-end">Total a reembolsar:</th>
-                <th colspan="2" id="total-reembolso">$0.00</th>
+                <th colspan="6" class="text-end">Total a reembolsar:</th>
+                <th class="text-center" id="total-reembolso">$0</th>
               </tr>
             </tfoot>
           </table>
         </div>
         <div class="row g-3 align-items-end mb-0">
-          <div class="col-md-10">
+          <div class="col-12 col-md-10">
             <label for="observaciones" class="form-label fw-semibold">Observaciones:</label>
-            <textarea name="observaciones" id="observaciones" class="form-control" rows="2">{% if venta.observaciones and venta.observaciones != '---' and venta.observaciones != '—' and venta.observaciones != '' %}{{ venta.observaciones }}{% endif %}</textarea>
+            <textarea name="observaciones" id="observaciones" class="form-control" rows="2" maxlength="100">{% if venta.observaciones and venta.observaciones != '---' and venta.observaciones != '—' and venta.observaciones != '' %}{{ venta.observaciones }}{% endif %}</textarea>
+            <div class="form-text">
+              <span class="float-end"><span id="observaciones-counter">0</span>/100</span>
+            </div>
           </div>
-          <div class="col-md-2 d-grid">
+          <div class="col-12 col-md-2 d-grid">
             <button type="submit" class="btn btn-warning fw-bold"><i class="bi bi-save me-2"></i>Guardar</button>
           </div>
         </div>
@@ -158,15 +396,15 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  // Función para actualizar el badge de reembolso y subtotales
+  // Función para actualizar el badge de reembolso/agregar y subtotales
   function actualizarReembolso(input) {
     const row = input.closest('tr');
     const cantidadOriginal = parseInt(input.getAttribute('data-cantidad-original') || input.value);
     const cantidadNueva = parseInt(input.value);
     const precio = parseFloat(row.querySelector('.precio-unitario').getAttribute('data-precio')) || 0;
-    const badgeReembolso = row.querySelector('.reembolso-info');
+    const badgeReembolso = row.querySelector('.devolucion-info');
     const badgeAgregar = row.querySelector('.agregar-info');
-    const cantidadReembolso = row.querySelector('.cantidad-reembolso');
+    const cantidadReembolso = row.querySelector('.cantidad-devolucion');
     const cantidadAgregar = row.querySelector('.cantidad-agregar');
     
     // Ocultar ambos badges primero
@@ -175,7 +413,7 @@ document.addEventListener('DOMContentLoaded', function() {
     row.classList.remove('table-warning', 'table-success');
     
     if (cantidadNueva < cantidadOriginal) {
-      // Hay reembolso
+      // Hay reembolso/reducción
       const diferencia = cantidadOriginal - cantidadNueva;
       badgeReembolso.classList.remove('d-none');
       cantidadReembolso.textContent = diferencia;
@@ -186,6 +424,13 @@ document.addEventListener('DOMContentLoaded', function() {
       badgeAgregar.classList.remove('d-none');
       cantidadAgregar.textContent = diferencia;
       row.classList.add('table-success');
+    }
+    
+    // Actualizar subtotal de la fila
+    const subtotal = cantidadNueva * precio;
+    const subtotalElement = row.querySelector('.subtotal');
+    if (subtotalElement) {
+      subtotalElement.textContent = `$${subtotal.toLocaleString('es-CL', {maximumFractionDigits: 0})}`;
     }
     
     // Actualizar totales
@@ -212,7 +457,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     
     document.getElementById('total-venta').textContent = `$${totalVenta.toLocaleString('es-CL', {maximumFractionDigits: 0})}`;
-    document.getElementById('total-reembolso').textContent = `$${totalReembolso.toLocaleString('es-CL', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    document.getElementById('total-reembolso').textContent = `$${totalReembolso.toLocaleString('es-CL', {maximumFractionDigits: 0})}`;
     
     // Mostrar/ocultar fila de reembolso
     const filaReembolso = document.getElementById('fila-reembolso');
@@ -227,10 +472,39 @@ document.addEventListener('DOMContentLoaded', function() {
   document.querySelectorAll('input[name*="cantidad"]').forEach(input => {
     input.setAttribute('data-cantidad-original', input.value);
     input.addEventListener('change', function() {
+      // Validar y ajustar si es mayor al máximo
+      const maxValue = parseInt(this.getAttribute('max')) || 9999;
+      const currentValue = parseInt(this.value);
+      
+      if (!isNaN(currentValue) && currentValue > maxValue) {
+        this.value = maxValue;
+        // Mostrar mensaje de advertencia
+        mostrarMensajeAdvertencia(`La cantidad máxima disponible es ${maxValue} unidades. Se ajustó automáticamente.`);
+      }
+      
       actualizarReembolso(this);
     });
     input.addEventListener('input', function() {
       actualizarReembolso(this);
+    });
+    input.addEventListener('blur', function() {
+      // Si el campo está vacío, establecer a 0
+      if (this.value === '' || this.value === null) {
+        this.value = 0;
+        actualizarReembolso(this);
+        return;
+      }
+      
+      // Validar y ajustar si es mayor al máximo
+      const maxValue = parseInt(this.getAttribute('max')) || 9999;
+      const currentValue = parseInt(this.value);
+      
+      if (!isNaN(currentValue) && currentValue > maxValue) {
+        this.value = maxValue;
+        // Mostrar mensaje de advertencia
+        mostrarMensajeAdvertencia(`La cantidad máxima disponible es ${maxValue} unidades. Se ajustó automáticamente.`);
+        actualizarReembolso(this);
+      }
     });
   });
   
@@ -278,14 +552,6 @@ document.addEventListener('DOMContentLoaded', function() {
                       nuevaClase = 'bg-success';
                       nuevoTexto = 'ACTIVO';
                       break;
-                    case 'PARCIALMENTE_REEMBOLSADO':
-                      nuevaClase = 'bg-warning';
-                      nuevoTexto = 'PARCIALMENTE REEMBOLSADO';
-                      break;
-                    case 'REEMBOLSADO':
-                      nuevaClase = 'bg-danger';
-                      nuevoTexto = 'REEMBOLSADO';
-                      break;
                     default:
                       nuevaClase = 'bg-success';
                       nuevoTexto = 'ACTIVO';
@@ -309,8 +575,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     subtotalElement.textContent = `$${subtotal.toLocaleString('es-CL', {maximumFractionDigits: 0})}`;
                   }
                   
-                  // Actualizar los indicadores de reembolso
-                  actualizarReembolso(input);
+                  // Actualizar los subtotales
+                  actualizarSubtotal(input);
                 }
               }
             }
@@ -334,6 +600,114 @@ document.addEventListener('DOMContentLoaded', function() {
           window.actualizandoEstado = false;
         }, 1000);
       });
+  }
+  
+  // Función para mostrar mensajes de advertencia
+  function mostrarMensajeAdvertencia(mensaje) {
+    // Usar el mismo diseño que mostrarMensajeEnPagina para warning
+    let notificationContainer = document.getElementById('notification-container');
+    if (!notificationContainer) {
+      notificationContainer = document.createElement('div');
+      notificationContainer.id = 'notification-container';
+      notificationContainer.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 350px;
+      `;
+      document.body.appendChild(notificationContainer);
+    }
+    
+    // Crear la notificación (diseño minimalista y pequeño, igual que en ventas.js)
+    const notification = document.createElement('div');
+    notification.className = 'notification';
+    notification.style.cssText = `
+      background: #fff3cd;
+      color: #856404;
+      padding: 10px 14px;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      border: 1px solid #ffecb5;
+      transform: translateX(400px);
+      transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      position: relative;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+    `;
+    
+    // Agregar barra de progreso (más sutil)
+    const progressBar = document.createElement('div');
+    progressBar.style.cssText = `
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      background: rgba(133, 100, 4, 0.2);
+      width: 100%;
+      transform: scaleX(1);
+      transform-origin: left;
+      transition: transform 5s linear;
+    `;
+    notification.appendChild(progressBar);
+    
+    // Contenido de la notificación (minimalista)
+    notification.innerHTML += `
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <div style="flex: 1;">
+          <div style="font-size: 13px; font-weight: 400; text-align: center; line-height: 1.4;">
+            ${mensaje}
+          </div>
+        </div>
+        <button onclick="this.parentElement.parentElement.remove()" 
+                style="background: none; border: none; color: #856404; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
+          ×
+        </button>
+      </div>
+    `;
+    
+    // Agregar la notificación al contenedor
+    notificationContainer.appendChild(notification);
+    
+    // Animar entrada
+    setTimeout(() => {
+      notification.style.transform = 'translateX(0)';
+    }, 10);
+    
+    // Animar barra de progreso
+    setTimeout(() => {
+      progressBar.style.transform = 'scaleX(0)';
+    }, 100);
+    
+    // Auto-remover después de 5 segundos
+    setTimeout(() => {
+      if (notification.parentElement) {
+        notification.style.transform = 'translateX(400px)';
+        setTimeout(() => {
+          if (notification.parentElement) {
+            notification.remove();
+          }
+        }, 300);
+      }
+    }, 5000);
+    
+    // Efecto hover (más sutil)
+    notification.addEventListener('mouseenter', () => {
+      notification.style.transform = 'translateX(0)';
+      notification.style.boxShadow = '0 2px 12px rgba(0,0,0,0.15)';
+      progressBar.style.transition = 'none';
+    });
+    
+    notification.addEventListener('mouseleave', () => {
+      notification.style.transform = 'translateX(0)';
+      notification.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+      progressBar.style.transition = 'transform 5s linear';
+    });
   }
   
   // Función para mostrar mensajes
@@ -405,62 +779,22 @@ document.addEventListener('DOMContentLoaded', function() {
     }, 5000);
   }
   
-  // Usar BroadcastChannel para comunicación entre pestañas
-  let reembolsoChannel;
-  try {
-    reembolsoChannel = new BroadcastChannel('reembolso_updates');
-    reembolsoChannel.onmessage = function(event) {
-      const ventaId = '{{ venta.id_venta }}';
-      if (event.data.venta_id == ventaId) {
-        console.log('BroadcastChannel: Actualización de reembolso detectada');
-        actualizarEstadoDetallesVenta();
-      }
-    };
-  } catch (e) {
-    console.log('BroadcastChannel no disponible, usando eventos alternativos');
+  // Contador de observaciones
+  const observacionesInput = document.getElementById('observaciones');
+  const observacionesCounter = document.getElementById('observaciones-counter');
+  
+  if (observacionesInput && observacionesCounter) {
+    function updateCounter() {
+      observacionesCounter.textContent = observacionesInput.value.length;
+    }
+    
+    // Inicializar contador
+    updateCounter();
+    
+    // Actualizar contador al escribir
+    observacionesInput.addEventListener('input', updateCounter);
   }
   
-  // Escuchar eventos globales de reembolsos (respaldo)
-  window.addEventListener('reembolsoCanceladoGlobal', function(event) {
-    const ventaId = '{{ venta.id_venta }}';
-    if (event.detail.venta_id == ventaId) {
-      console.log('Evento global de cancelación detectado para esta venta');
-      actualizarEstadoDetallesVenta();
-    }
-  });
-  
-  window.addEventListener('reembolsoRestauradoGlobal', function(event) {
-    const ventaId = '{{ venta.id_venta }}';
-    if (event.detail.venta_id == ventaId) {
-      console.log('Evento global de restauración detectado para esta venta');
-      actualizarEstadoDetallesVenta();
-    }
-  });
-  
-  // Escuchar eventos postMessage de otras pestañas (respaldo)
-  window.addEventListener('message', function(event) {
-    const ventaId = '{{ venta.id_venta }}';
-    if (event.data.type === 'reembolso_cancelado' || event.data.type === 'reembolso_restaurado') {
-      console.log('Mensaje de otra pestaña detectado');
-      actualizarEstadoDetallesVenta();
-    }
-  });
-  
-  // Verificar cambios cuando la página vuelve a tener foco (solo como respaldo)
-  document.addEventListener('visibilitychange', function() {
-    if (!document.hidden) {
-      const ventaId = '{{ venta.id_venta }}';
-      const reembolsoCancelado = localStorage.getItem(`reembolso_cancelado_${ventaId}`);
-      const reembolsoRestaurado = localStorage.getItem(`reembolso_restaurado_${ventaId}`);
-      
-      if (reembolsoCancelado || reembolsoRestaurado) {
-        console.log('Detectado cambio al volver a la página');
-        localStorage.removeItem(`reembolso_cancelado_${ventaId}`);
-        localStorage.removeItem(`reembolso_restaurado_${ventaId}`);
-        actualizarEstadoDetallesVenta();
-      }
-    }
-  });
 });
 </script>
 {% endblock %} 

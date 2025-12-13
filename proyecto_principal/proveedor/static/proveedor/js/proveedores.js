@@ -6,9 +6,10 @@ document.addEventListener('DOMContentLoaded', function() {
     return;
   }
   
-  // Modales edición y eliminación 
+  // Modales edición, eliminación y detalles
   const editProveedorModal = document.getElementById('editProveedorModal');
   const deleteProveedorModal = document.getElementById('deleteProveedorModal');
+  const verDetallesProveedorModal = document.getElementById('verDetallesProveedorModal');
   
     // Mover los modales al final del body para evitar problemas de z-index
   if (editProveedorModal) {
@@ -19,13 +20,19 @@ document.addEventListener('DOMContentLoaded', function() {
     document.body.appendChild(deleteProveedorModal);
   }
   
+  if (verDetallesProveedorModal) {
+    document.body.appendChild(verDetallesProveedorModal);
+  }
+  
   if (editProveedorModal) {
     editProveedorModal.addEventListener('show.bs.modal', function (event) {
       
       const button = event.relatedTarget;
       
+      // Si no hay botón relacionado, puede ser que el modal se abrió programáticamente
+      // Solo procesar si hay un botón relacionado (abierto desde un botón)
       if (!button) {
-        console.error('No se encontró el botón que abrió el modal');
+        // No es un error si el modal se abre programáticamente, solo retornar silenciosamente
         return;
       }
       
@@ -98,6 +105,14 @@ document.addEventListener('DOMContentLoaded', function() {
   if (deleteProveedorModal) {
     deleteProveedorModal.addEventListener('show.bs.modal', function (event) {
       const button = event.relatedTarget;
+      
+      // Si no hay botón relacionado, puede ser que el modal se abrió programáticamente
+      // Solo procesar si hay un botón relacionado (abierto desde un botón)
+      if (!button) {
+        // No es un error si el modal se abre programáticamente, solo retornar silenciosamente
+        return;
+      }
+      
       const id = button.getAttribute('data-id');
       const nombre = button.getAttribute('data-nombre');
 
@@ -186,8 +201,14 @@ document.addEventListener('DOMContentLoaded', function() {
       })
       .catch(error => {
         console.error('Error en eliminación:', error);
-        // Si hay error, recargar la página para mostrar los mensajes de Django
+        // Si hay error, actualizar tabla
+        if (typeof refreshTable === 'function') {
+          refreshTable();
+        } else if (typeof updateTableContent === 'function') {
+          updateTableContent(window.location.href);
+        } else {
         window.location.reload();
+        }
       });
       
       return false;
@@ -249,8 +270,14 @@ document.addEventListener('DOMContentLoaded', function() {
       })
       .catch(error => {
         console.error('Error en edición:', error);
-        // Si hay error, recargar la página para mostrar los mensajes de Django
+        // Si hay error, actualizar tabla
+        if (typeof refreshTable === 'function') {
+          refreshTable();
+        } else if (typeof updateTableContent === 'function') {
+          updateTableContent(window.location.href);
+        } else {
         window.location.reload();
+        }
       });
       
       return false;
@@ -347,7 +374,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
       })
       .catch(error => {
+        // Si hay error, actualizar tabla
+        if (typeof refreshTable === 'function') {
+          refreshTable();
+        } else if (typeof updateTableContent === 'function') {
+          updateTableContent(window.location.href);
+        } else {
         window.location.reload();
+        }
       });
       return false;
     });
@@ -1049,31 +1083,33 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
     document.body.appendChild(notificationContainer);
   }
   
-  // Crear la notificación
+  // Crear la notificación (diseño minimalista y pequeño)
   const notification = document.createElement('div');
   notification.className = 'notification';
   notification.style.cssText = `
-    background: ${tipo === 'danger' ? '#dc3545' : '#198754'};
-    color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    background: ${tipo === 'danger' ? '#f8d7da' : '#d1e7dd'};
+    color: ${tipo === 'danger' ? '#721c24' : '#0f5132'};
+    padding: 10px 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid ${tipo === 'danger' ? '#f5c2c7' : '#badbcc'};
     transform: translateX(400px);
     transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     position: relative;
     overflow: hidden;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 13px;
   `;
   
-  // Agregar barra de progreso
+  // Agregar barra de progreso (más sutil)
   const progressBar = document.createElement('div');
   progressBar.style.cssText = `
     position: absolute;
     bottom: 0;
     left: 0;
-    height: 3px;
-    background: rgba(255,255,255,0.3);
+    height: 2px;
+    background: ${tipo === 'danger' ? 'rgba(114, 28, 36, 0.2)' : 'rgba(15, 81, 50, 0.2)'};
     width: 100%;
     transform: scaleX(1);
     transform-origin: left;
@@ -1082,16 +1118,16 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
   
   notification.appendChild(progressBar);
   
-  // Contenido de la notificación
+  // Contenido de la notificación (minimalista)
   notification.innerHTML += `
-    <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
       <div style="flex: 1;">
-        <div style="font-size: 16px; font-weight: 600; text-align: center;">
+        <div style="font-size: 13px; font-weight: 400; text-align: center; line-height: 1.4;">
           ${mensaje}
         </div>
       </div>
       <button onclick="this.parentElement.parentElement.remove()" 
-              style="background: none; border: none; color: white; font-size: 18px; cursor: pointer; padding: 0; margin-left: 12px; opacity: 0.7; transition: opacity 0.2s;">
+              style="background: none; border: none; color: ${tipo === 'danger' ? '#721c24' : '#0f5132'}; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
         ×
       </button>
     </div>
@@ -1122,14 +1158,16 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
     }
   }, 3000);
   
-  // Efecto hover
+  // Efecto hover (más sutil)
   notification.addEventListener('mouseenter', () => {
-    notification.style.transform = 'translateX(0) scale(1.02)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 12px rgba(0,0,0,0.15)';
     progressBar.style.transition = 'none';
   });
   
   notification.addEventListener('mouseleave', () => {
-    notification.style.transform = 'translateX(0) scale(1)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
     progressBar.style.transition = 'transform 3s linear';
   });
 }
@@ -1144,42 +1182,44 @@ function mostrarMensajeConDeshacer(mensaje, proveedorId) {
     notificationContainer.id = 'notification-container';
     notificationContainer.style.cssText = `
       position: fixed;
-      top: 20px;
-      right: 20px;
+      top: 16px;
+      right: 16px;
       z-index: 9999;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      max-width: 350px;
+      gap: 8px;
+      max-width: 320px;
     `;
     document.body.appendChild(notificationContainer);
   }
   
-  // Crear la notificación con botón deshacer
+  // Crear la notificación con botón deshacer (diseño minimalista)
   const notification = document.createElement('div');
   notification.className = 'notification';
   notification.style.cssText = `
-    background: #dc3545;
-    color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    background: #f8d7da;
+    color: #721c24;
+    padding: 10px 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid #f5c2c7;
     transform: translateX(400px);
     transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     position: relative;
     overflow: hidden;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 13px;
   `;
   
-  // Agregar barra de progreso
+  // Agregar barra de progreso (más sutil)
   const progressBar = document.createElement('div');
   progressBar.style.cssText = `
     position: absolute;
     bottom: 0;
     left: 0;
-    height: 3px;
-    background: rgba(255,255,255,0.3);
+    height: 2px;
+    background: rgba(114, 28, 36, 0.2);
     width: 100%;
     transform: scaleX(1);
     transform-origin: left;
@@ -1188,23 +1228,23 @@ function mostrarMensajeConDeshacer(mensaje, proveedorId) {
   
   notification.appendChild(progressBar);
   
-  // Contenido de la notificación con botón deshacer
+  // Contenido de la notificación con botón deshacer (minimalista)
   notification.innerHTML += `
-    <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
       <div style="flex: 1;">
-        <div style="font-size: 16px; font-weight: 600; margin-bottom: 8px; text-align: center;">
+        <div style="font-size: 13px; font-weight: 400; margin-bottom: 6px; text-align: center; line-height: 1.4;">
           ${mensaje}
         </div>
         <div style="text-align: center;">
           <button id="btnDeshacerEliminacion" 
                   onclick="restaurarProveedor(${proveedorId}, this)" 
-                  style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; transition: all 0.2s; font-weight: 500;">
+                  style="background: rgba(114, 28, 36, 0.1); border: 1px solid rgba(114, 28, 36, 0.2); color: #721c24; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; transition: all 0.2s; font-weight: 400;">
             Deshacer
           </button>
         </div>
       </div>
       <button onclick="this.parentElement.parentElement.remove()" 
-              style="background: none; border: none; color: white; font-size: 18px; cursor: pointer; padding: 0; margin-left: 12px; opacity: 0.7; transition: opacity 0.2s;">
+              style="background: none; border: none; color: #721c24; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
         ×
       </button>
     </div>
@@ -1299,159 +1339,38 @@ function restaurarProveedor(proveedorId, button) {
 
 // Función para actualizar la tabla de proveedores dinámicamente
 function actualizarTablaProveedores() {
+  // Buscar el contenedor de la tabla
+  let tableWrapper = document.getElementById('table-wrapper') || document.querySelector('.unified-table-wrapper');
   
-  // Obtener los datos actualizados de la tabla
-  fetch(window.location.href)
-    .then(response => response.text())
-    .then(html => {
-      
-      // Crear un elemento temporal para parsear el HTML
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(html, 'text/html');
-      
-      // Verificar si hay proveedores en la nueva respuesta
-      const nuevaTabla = doc.querySelector('.table-responsive');
-      const nuevoCardTabla = doc.querySelector('.card.shadow-lg.border-0.mb-4');
-      const nuevoMensaje = doc.querySelector('.alert-info');
-      const cardActual = document.querySelector('.card.shadow-lg.border-0.mb-4');
-      const cardMensaje = document.querySelector('.card.shadow-lg.border-0:not(.mb-4)');
-      
-      
-      if (nuevaTabla && cardActual) {
-        // Hay proveedores, actualizar la tabla
-        const tablaActual = cardActual.querySelector('.table-responsive');
-        
-        if (tablaActual) {
-          
-          tablaActual.innerHTML = nuevaTabla.innerHTML;
-          
-          // Reinicializar DataTable
-          if ($.fn.DataTable.isDataTable('.datatable')) {
-            $('.datatable').DataTable().destroy();
-          }
-          
-
-          
-          // Reinicializar DataTable con las mismas opciones
-          $('.datatable').DataTable({
-            language: {
-              info: "Mostrando _START_ de _END_ | Total _TOTAL_ proveedor(es)",
-              infoEmpty: "Sin proveedores para mostrar",
-              lengthMenu: "Mostrar _MENU_ proveedores",
-              search: "🔍 Buscar:",
-              zeroRecords: "No se encontraron resultados.",
-              infoFiltered: "(filtrado de un total de _MAX_ proveedor(es))",
-              paginate: {
-                first: '',
-                last: '',
-                next: '',
-                previous: ''
-              }
-            },
-            dom: 'lrtip',
-            pageLength: 10,
-            lengthMenu: [5, 10, 15, 25],
-            columnDefs: [
-              { orderable: false, targets: [1,2,7] }
-            ],
-            pagingType: 'full_numbers',
-          });
-          
-
-          
-        }
-      } else if (nuevoMensaje && cardActual) {
-        // No hay proveedores, mostrar mensaje
-        
-        cardActual.remove();
-        
-        const nuevoCard = document.createElement('div');
-        nuevoCard.className = 'card shadow-lg border-0';
-        nuevoCard.innerHTML = `
-          <div class="card-body text-center px-4 py-4">
-            <div class="alert alert-info mb-0">No hay proveedores registrados.</div>
-          </div>
-        `;
-        
-        document.querySelector('.action-bar').parentNode.insertBefore(nuevoCard, document.querySelector('.action-bar').nextSibling);
-        
-      } else if (nuevoCardTabla && cardMensaje) {
-        // Ahora hay proveedores, reemplazar mensaje con tabla
-        
-        cardMensaje.remove();
-        
-        const nuevoCard = document.createElement('div');
-        nuevoCard.className = 'card shadow-lg border-0 mb-4';
-        nuevoCard.innerHTML = nuevoCardTabla.innerHTML;
-        
-        document.querySelector('.action-bar').parentNode.insertBefore(nuevoCard, document.querySelector('.action-bar').nextSibling);
-        
-
-        
-        // Reinicializar DataTable
-        $('.datatable').DataTable({
-          language: {
-            info: "Mostrando _START_ de _END_ | Total _TOTAL_ proveedor(es)",
-            infoEmpty: "Sin proveedores para mostrar",
-            lengthMenu: "Mostrar _MENU_ proveedores",
-            search: "🔍 Buscar:",
-            zeroRecords: "No se encontraron resultados.",
-            infoFiltered: "(filtrado de un total de _MAX_ proveedor(es))",
-            paginate: {
-              first: '',
-              last: '',
-              next: '',
-              previous: ''
-            }
-          },
-          dom: 'lrtip',
-          pageLength: 10,
-          lengthMenu: [5, 10, 15, 25],
-          columnDefs: [
-            { orderable: false, targets: [1,2,7] }
-          ],
-          pagingType: 'full_numbers',
-        });
-        
-
-        
+  // Si no existe el contenedor de la tabla, buscar el div con el mensaje "No hay proveedores"
+  if (!tableWrapper) {
+    // Buscar el div que contiene el mensaje de "No hay proveedores registrados"
+    const noDataCard = document.querySelector('.card.shadow-lg.border-0 .alert-info');
+    if (noDataCard) {
+      // Encontrar el contenedor padre (el card)
+      const cardContainer = noDataCard.closest('.card.shadow-lg.border-0');
+      if (cardContainer) {
+        // Crear el contenedor de la tabla
+        tableWrapper = document.createElement('div');
+        tableWrapper.className = 'unified-table-wrapper';
+        tableWrapper.id = 'table-wrapper';
+        // Reemplazar el card con el nuevo contenedor
+        cardContainer.parentNode.replaceChild(tableWrapper, cardContainer);
       }
-    })
-    .catch(error => {
-      console.error('Error al actualizar tabla:', error);
-    });
+    }
+  }
+  
+  // Usar la función del sistema unificado para actualizar la tabla
+  if (typeof refreshTable === 'function') {
+    refreshTable();
+  } else if (typeof updateTableContent === 'function') {
+    const url = new URL(window.location.href);
+    updateTableContent(url.toString());
+  } else {
+    // Fallback: recargar la página si no está disponible el sistema unificado
+    window.location.reload();
+  }
 }
 
-$(document).ready(function () {
-  const table = $('.datatable').DataTable({
-    language: {
-      info: "Mostrando _START_ de _END_ | Total _TOTAL_ proveedor(es)",
-      infoEmpty: "Sin proveedores para mostrar",
-      lengthMenu: "Mostrar _MENU_ proveedores",
-      search: "🔍 Buscar:",
-      zeroRecords: "No se encontraron resultados.",
-      infoFiltered: "(filtrado de un total de _MAX_ proveedor(es))",
-      paginate: {
-        first: '',
-        last: '',
-        next: '',
-        previous: ''
-      }
-    },
-    dom: 'lrtip',
-    pageLength: 10,
-    lengthMenu: [5, 10, 15, 25],
-    columnDefs: [
-      { orderable: false, targets: [1,2,7] }
-    ],
-    pagingType: 'full_numbers',
-  });
-
-  $('#searchProveedores').on('keyup', function () {
-    const val = this.value;
-    table.search(val).draw();
-  });
-});
-
-// Configuración global para la paginación de DataTables
-$.fn.DataTable.ext.pager.numbers_length = 5;
+// DataTables ya no se usa, el sistema unificado maneja la tabla
+// El sistema unificado (unified-table.js) maneja la búsqueda, ordenamiento y paginación

@@ -17,4 +17,5 @@ urlpatterns = [
     path('<int:categoria_id>/productos/disponibles/', views.obtener_productos_disponibles_ajax, name='obtener_productos_disponibles_ajax'),
     path('autocomplete_productos/', views.autocomplete_productos, name='autocomplete_productos_categoria'),
     path('validar_codigo/', views.validar_codigo, name='validar_codigo_categoria'),
+    path('<int:categoria_id>/detalles/', views.obtener_detalles_categoria, name='obtener_detalles_categoria'),
 ]

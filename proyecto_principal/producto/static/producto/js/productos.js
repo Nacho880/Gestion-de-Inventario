@@ -139,7 +139,7 @@ editProductModal.addEventListener('show.bs.modal', function (event) {
 
   // Inicializar autocompletado de categorías para el modal de editar
   setTimeout(() => {
-    inicializarAutocompletadoCategorias();
+    inicializarCategoriaInputs('edit');
   }, 100);
 
   // Llenar datos del modal si hay un botón relacionado
@@ -159,35 +159,40 @@ editProductModal.addEventListener('show.bs.modal', function (event) {
     document.getElementById('edit-nombre').value = nombre;
     document.getElementById('edit-marca').value = marca;
     
-    // Manejar categoría con autocompletado
-    const editCategoriaInput = document.getElementById('edit-categoria');
-    const editCategoriaHidden = document.getElementById('edit-categoria-hidden');
-    if (editCategoriaInput && editCategoriaHidden) {
-      if (categoria) {
-        // Si hay categoría, buscar su ID para el campo hidden
-        fetch(`/producto/autocomplete_categorias/?q=${encodeURIComponent(categoria)}`)
+    // Cargar categorías del producto
+    const productoId = button.getAttribute('data-id');
+    if (productoId) {
+      fetch(`/producto/${productoId}/categorias/`)
           .then(res => res.json())
           .then(data => {
-            const categorias = data.results || [];
-            if (categorias.length > 0) {
-              editCategoriaInput.value = categorias[0].nombre;
-              editCategoriaHidden.value = categorias[0].id;
+          if (data.success && data.categorias) {
+            categoriasSeleccionadas['edit'] = data.categorias.map(cat => ({
+              id: cat.id,
+              nombre: cat.nombre
+            }));
+            // Asegurar que el contenedor de badges esté visible antes de actualizar
+            const container = document.getElementById('edit-categorias-selected');
+            if (container) {
+              container.style.display = 'flex';
+            }
+            actualizarBadgesCategorias('edit');
+            // Si el panel de opciones está abierto, actualizar checkboxes
+            setTimeout(() => {
+              actualizarCheckboxesAlCargar('edit');
+            }, 100);
             } else {
-              // Si no se encuentra, mostrar el nombre pero dejar el hidden vacío
-              editCategoriaInput.value = categoria;
-              editCategoriaHidden.value = '';
+            categoriasSeleccionadas['edit'] = [];
+            actualizarBadgesCategorias('edit');
             }
           })
           .catch(error => {
-            console.error('Error al obtener ID de categoría:', error);
-            // En caso de error, mostrar el nombre pero dejar el hidden vacío
-            editCategoriaInput.value = categoria;
-            editCategoriaHidden.value = '';
+          console.error('Error al obtener categorías:', error);
+          categoriasSeleccionadas['edit'] = [];
+          actualizarBadgesCategorias('edit');
           });
       } else {
-        editCategoriaInput.value = '';
-        editCategoriaHidden.value = '';
-      }
+      categoriasSeleccionadas['edit'] = [];
+      actualizarBadgesCategorias('edit');
     }
     
     document.getElementById('edit-descripcion').value = descripcion;
@@ -212,20 +217,63 @@ editProductModal.addEventListener('hidden.bs.modal', function() {
   }
 });
 
-deleteProductModal.addEventListener('show.bs.modal', function (event) {
-  const button = event.relatedTarget;
+// Interceptar el click del botón de eliminar ANTES de que se abra el modal
+document.addEventListener('click', function(event) {
+  const button = event.target.closest('button[data-bs-target="#deleteProductModal"]');
+  if (!button) return;
+  
+  event.preventDefault();
+  event.stopPropagation();
+  
   const id = button.getAttribute('data-id');
   const nombre = button.getAttribute('data-nombre');
-
-  document.getElementById('delete-id').value = id;
-  document.getElementById('delete-product-name').textContent = nombre;
-  document.getElementById('deleteProductForm').action = `/producto/eliminar/${id}/`;
-});
+  const puedeEliminar = button.getAttribute('data-puede-eliminar') === 'true';
+  
+  // Ocultar todo primero
+  document.getElementById('modalContentNormal').style.display = 'none';
+  document.getElementById('modalContentError').style.display = 'none';
+  document.getElementById('btnConfirmarEliminar').style.display = 'none';
+  
+  if (puedeEliminar) {
+    // Se puede eliminar, mostrar contenido normal
+    document.getElementById('delete-id').value = id;
+    document.getElementById('delete-product-name').textContent = nombre;
+    document.getElementById('deleteProductForm').action = `/producto/eliminar/${id}/`;
+    document.getElementById('modalContentNormal').style.display = 'block';
+    document.getElementById('btnConfirmarEliminar').style.display = 'inline-block';
+  } else {
+    // No se puede eliminar, mostrar mensaje de error
+    document.getElementById('error-message').textContent = 'No se puede eliminar el producto porque está asociado a alguna venta o compra.';
+    document.getElementById('modalContentError').style.display = 'block';
+  }
+  
+  // Obtener o crear instancia del modal
+  const modalElement = document.getElementById('deleteProductModal');
+  let modal = bootstrap.Modal.getInstance(modalElement);
+  if (!modal) {
+    modal = new bootstrap.Modal(modalElement);
+  }
+  modal.show();
+}, true); // Usar capture phase para interceptar antes que Bootstrap
 
 // Corregir problema de accesibilidad al cerrar modal de eliminar
 deleteProductModal.addEventListener('hidden.bs.modal', function() {
   // Remover aria-hidden cuando el modal se cierra
   this.removeAttribute('aria-hidden');
+  
+  // Resetear modal al estado inicial
+  document.getElementById('modalContentNormal').style.display = 'none';
+  document.getElementById('modalContentError').style.display = 'none';
+  document.getElementById('btnConfirmarEliminar').style.display = 'none';
+  
+  // Asegurar que se elimine el backdrop si queda alguno
+  const backdrops = document.querySelectorAll('.modal-backdrop');
+  backdrops.forEach(backdrop => backdrop.remove());
+  
+  // Remover clase modal-open del body si queda
+  document.body.classList.remove('modal-open');
+  document.body.style.overflow = '';
+  document.body.style.paddingRight = '';
   
   // Asegurar que el foco vuelva al botón que abrió el modal
   const triggerButton = document.querySelector('[data-bs-target="#deleteProductModal"]');
@@ -236,24 +284,23 @@ deleteProductModal.addEventListener('hidden.bs.modal', function() {
 
 // Manejar todos los formularios con AJAX
 document.addEventListener('DOMContentLoaded', function() {
-  console.log('DOMContentLoaded iniciado');
   
   // Manejar el envío del formulario de eliminación con AJAX
   const deleteProductForm = document.getElementById('deleteProductForm');
   if (deleteProductForm) {
-    console.log('Formulario de eliminación encontrado');
     
     deleteProductForm.addEventListener('submit', function (event) {
-      console.log('Formulario de eliminación enviado, previniendo envío normal');
       event.preventDefault();
       event.stopPropagation();
       
       const formData = new FormData(this);
       const modal = document.getElementById('deleteProductModal');
-      const submitButton = modal.querySelector('button[type="submit"]');
+      const submitButton = document.getElementById('btnConfirmarEliminar');
+      if (!submitButton || submitButton.style.display === 'none') {
+        return; // No hacer nada si el botón no está visible
+      }
       const originalText = submitButton.innerHTML;
       
-      console.log('ID del producto a eliminar:', formData.get('id'));
       
       // Deshabilitar botón y mostrar loading
       submitButton.disabled = true;
@@ -267,13 +314,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
       })
       .then(response => {
-        console.log('Respuesta de eliminación recibida:', response);
         // Intentar parsear como JSON
         return response.json();
       })
       .then(data => {
         if (data) {
-          console.log('Datos de eliminación recibidos:', data);
           
           if (data.success) {
             // Eliminación exitosa, cerrar el modal
@@ -297,38 +342,66 @@ document.addEventListener('DOMContentLoaded', function() {
       })
       .catch(error => {
         console.error('Error en eliminación:', error);
-        // Si hay error, recargar la página para mostrar los mensajes de Django
+        // Si hay error, actualizar tabla
+        if (typeof refreshTable === 'function') {
+          refreshTable();
+        } else if (typeof updateTableContent === 'function') {
+          updateTableContent(window.location.href);
+        } else {
         window.location.reload();
+        }
       });
       
       return false;
     });
   } else {
-    console.log('Formulario de eliminación NO encontrado');
   }
   
   // Manejar el envío del formulario de agregar producto con AJAX
   const addProductForm = document.getElementById('addProductModal').querySelector('form');
-  console.log('Buscando formulario de agregar:', addProductForm);
   
   if (addProductForm) {
-    console.log('Formulario de agregar encontrado, agregando event listener');
     
     addProductForm.addEventListener('submit', function (event) {
-      console.log('Formulario de agregar enviado, previniendo envío normal');
       event.preventDefault();
       event.stopPropagation();
       
       const formData = new FormData(this);
+      
+      // Asegurar que se envíen las categorías seleccionadas
+      // Leer directamente de categoriasSeleccionadas para asegurar que tenemos los datos más recientes
+      const categoriasHidden = document.getElementById('add-categorias-hidden');
+      let categoriasIds = [];
+      
+      // Primero intentar leer del array categoriasSeleccionadas (más confiable)
+      if (categoriasSeleccionadas['add'] && categoriasSeleccionadas['add'].length > 0) {
+        categoriasIds = categoriasSeleccionadas['add'].map(c => c.id.toString());
+      } else if (categoriasHidden && categoriasHidden.value) {
+        // Fallback: leer del campo hidden si el array está vacío
+        categoriasIds = categoriasHidden.value.split(',').filter(id => id.trim());
+      }
+      
+      // Actualizar el campo hidden antes de enviar (por si acaso)
+      if (categoriasHidden && categoriasIds.length > 0) {
+        categoriasHidden.value = categoriasIds.join(',');
+      }
+      
+      // IMPORTANTE: Eliminar cualquier valor previo de categorias_ids del FormData
+      // para evitar duplicados
+      formData.delete('categorias_ids');
+      
+      // Agregar cada ID como un parámetro separado (solo IDs individuales)
+      categoriasIds.forEach(id => {
+        const trimmedId = id.trim();
+        if (trimmedId && !trimmedId.includes(',')) {
+          // Solo agregar si no contiene comas (para evitar strings como "1,2")
+          formData.append('categorias_ids', trimmedId);
+            }
+          });
+      
       const modal = document.getElementById('addProductModal');
       const submitButton = modal.querySelector('button[type="submit"]');
       const originalText = submitButton.innerHTML;
-      
-      console.log('Datos del formulario de agregar:', {
-        action: this.action,
-        codigo: formData.get('codigo'),
-        nombre: formData.get('nombre')
-      });
       
       // Deshabilitar botón y mostrar loading
       submitButton.disabled = true;
@@ -342,14 +415,9 @@ document.addEventListener('DOMContentLoaded', function() {
         }
       })
       .then(response => {
-        console.log('Respuesta de agregar recibida:', response);
-        console.log('Status:', response.status);
-        console.log('Status Text:', response.statusText);
-        console.log('Headers:', response.headers);
         
         // Verificar si es redirección
         if (response.redirected || response.status === 302) {
-          console.log('Redirección detectada, actualizando tabla');
           // Mostrar mensaje de éxito y actualizar tabla
           mostrarMensajeEnPagina("Operación completada exitosamente.", "success");
           actualizarTablaProductos();
@@ -357,16 +425,13 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         // Intentar parsear como JSON
-        console.log('Intentando parsear como JSON...');
         return response.json();
       })
       .then(data => {
         if (data) {
-          console.log('Datos JSON de agregar recibidos:', data);
           
           if (data.success) {
             // Operación exitosa
-            console.log('Operación exitosa:', data.message);
             
             // Cerrar el modal
             const modal = bootstrap.Modal.getInstance(document.getElementById('addProductModal'));
@@ -425,55 +490,70 @@ document.addEventListener('DOMContentLoaded', function() {
           submitButton.disabled = false;
           submitButton.innerHTML = originalText;
         } else {
-          console.log('No hay datos JSON, probablemente fue exitoso');
         }
       })
       .catch(error => {
         console.error('Error en agregar:', error);
-        console.log('Error completo:', error);
         
-        // Si hay error, recargar la página para mostrar los mensajes de Django
+        // Si hay error, actualizar tabla
+        if (typeof refreshTable === 'function') {
+          refreshTable();
+        } else if (typeof updateTableContent === 'function') {
+          updateTableContent(window.location.href);
+        } else {
         window.location.reload();
+        }
       });
       
       return false;
     });
   } else {
-    console.log('Formulario de agregar NO encontrado');
   }
   
   // Manejar el envío del formulario de editar producto con AJAX
   const editProductForm = document.getElementById('editProductForm');
-  console.log('Buscando formulario de editar:', editProductForm);
   
   if (editProductForm) {
-    console.log('Formulario de editar encontrado, agregando event listener');
     
     editProductForm.addEventListener('submit', function (event) {
-      console.log('Formulario de editar enviado, previniendo envío normal');
       event.preventDefault();
       event.stopPropagation();
       
-      // Refuerzo: si el input de texto de categoría está vacío, limpiar el hidden
-      const catInput = document.getElementById('edit-categoria');
-      const catHidden = document.getElementById('edit-categoria-hidden');
-      if (catInput && catHidden && !catInput.value.trim()) {
-        catHidden.value = '';
-      }
       const formData = new FormData(this);
-      if (catHidden && !catHidden.value) {
-        formData.delete('id_categoria');
+      
+      // Asegurar que se envíen las categorías seleccionadas
+      // Leer directamente de categoriasSeleccionadas para asegurar que tenemos los datos más recientes
+      const categoriasHidden = document.getElementById('edit-categorias-hidden');
+      let categoriasIds = [];
+      
+      // Primero intentar leer del array categoriasSeleccionadas (más confiable)
+      if (categoriasSeleccionadas['edit'] && categoriasSeleccionadas['edit'].length > 0) {
+        categoriasIds = categoriasSeleccionadas['edit'].map(c => c.id.toString());
+      } else if (categoriasHidden && categoriasHidden.value) {
+        // Fallback: leer del campo hidden si el array está vacío
+        categoriasIds = categoriasHidden.value.split(',').filter(id => id.trim());
       }
+      
+      // Actualizar el campo hidden antes de enviar (por si acaso)
+      if (categoriasHidden && categoriasIds.length > 0) {
+        categoriasHidden.value = categoriasIds.join(',');
+      }
+      
+      // IMPORTANTE: Eliminar cualquier valor previo de categorias_ids del FormData
+      // para evitar duplicados
+      formData.delete('categorias_ids');
+      
+      // Agregar cada ID como un parámetro separado (solo IDs individuales)
+      categoriasIds.forEach(id => {
+        const trimmedId = id.trim();
+        if (trimmedId && !trimmedId.includes(',')) {
+          // Solo agregar si no contiene comas (para evitar strings como "1,2")
+          formData.append('categorias_ids', trimmedId);
+            }
+          });
       const modal = editProductModal;
       const submitButton = modal.querySelector('button[type="submit"]');
       const originalText = submitButton.innerHTML;
-      
-      console.log('Datos del formulario de editar:', {
-        action: this.action,
-        id: formData.get('id'),
-        codigo: formData.get('codigo'),
-        nombre: formData.get('nombre')
-      });
       
       // Deshabilitar botón y mostrar loading
       submitButton.disabled = true;
@@ -487,14 +567,9 @@ document.addEventListener('DOMContentLoaded', function() {
         }
       })
       .then(response => {
-        console.log('Respuesta de editar recibida:', response);
-        console.log('Status:', response.status);
-        console.log('Status Text:', response.statusText);
-        console.log('Headers:', response.headers);
         
         // Verificar si es redirección
         if (response.redirected || response.status === 302) {
-          console.log('Redirección detectada, actualizando tabla');
           // Mostrar mensaje de éxito y actualizar tabla
           mostrarMensajeEnPagina("Operación completada exitosamente.", "success");
           actualizarTablaProductos();
@@ -502,16 +577,13 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         // Intentar parsear como JSON
-        console.log('Intentando parsear como JSON...');
         return response.json();
       })
       .then(data => {
         if (data) {
-          console.log('Datos JSON de editar recibidos:', data);
           
           if (data.success) {
             // Operación exitosa
-            console.log('Operación exitosa:', data.message);
             
             // Cerrar el modal
             const modal = bootstrap.Modal.getInstance(editProductModal);
@@ -570,27 +642,29 @@ document.addEventListener('DOMContentLoaded', function() {
           submitButton.disabled = false;
           submitButton.innerHTML = originalText;
         } else {
-          console.log('No hay datos JSON, probablemente fue exitoso');
         }
       })
       .catch(error => {
         console.error('Error en editar:', error);
-        console.log('Error completo:', error);
         
-        // Si hay error, recargar la página para mostrar los mensajes de Django
+        // Si hay error, actualizar tabla
+        if (typeof refreshTable === 'function') {
+          refreshTable();
+        } else if (typeof updateTableContent === 'function') {
+          updateTableContent(window.location.href);
+        } else {
         window.location.reload();
+        }
       });
       
       return false;
     });
   } else {
-    console.log('Formulario de editar NO encontrado');
   }
 });
 
 // Función para mostrar mensajes en el modal
 function mostrarMensajeEnModal(modalId, mensaje, tipo) {
-  console.log('Mostrando mensaje en modal:', modalId, mensaje, tipo);
   
   const modal = document.getElementById(modalId);
   let alertDiv = modal.querySelector('.modal-alert');
@@ -623,7 +697,6 @@ function mostrarMensajeEnModal(modalId, mensaje, tipo) {
   `;
   alertDiv.style.display = 'block';
   
-  console.log('Mensaje mostrado en modal');
   
   // Auto-ocultar mensajes de error después de 5 segundos
   if (tipo === 'danger' || tipo === 'warning') {
@@ -635,7 +708,6 @@ function mostrarMensajeEnModal(modalId, mensaje, tipo) {
 
 // Función para mostrar notificaciones push modernas
 function mostrarMensajeEnPagina(mensaje, tipo) {
-  console.log('Mostrando notificación push:', mensaje, tipo);
   
   // Crear el contenedor de notificaciones si no existe
   let notificationContainer = document.getElementById('notification-container');
@@ -655,31 +727,33 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
     document.body.appendChild(notificationContainer);
   }
   
-  // Crear la notificación
+  // Crear la notificación (diseño minimalista y pequeño)
   const notification = document.createElement('div');
   notification.className = 'notification';
   notification.style.cssText = `
-    background: ${tipo === 'danger' ? '#dc3545' : '#198754'};
-    color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    background: ${tipo === 'danger' ? '#f8d7da' : '#d1e7dd'};
+    color: ${tipo === 'danger' ? '#721c24' : '#0f5132'};
+    padding: 10px 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid ${tipo === 'danger' ? '#f5c2c7' : '#badbcc'};
     transform: translateX(400px);
     transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     position: relative;
     overflow: hidden;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 13px;
   `;
   
-  // Agregar barra de progreso
+  // Agregar barra de progreso (más sutil)
   const progressBar = document.createElement('div');
   progressBar.style.cssText = `
     position: absolute;
     bottom: 0;
     left: 0;
-    height: 3px;
-    background: rgba(255,255,255,0.3);
+    height: 2px;
+    background: ${tipo === 'danger' ? 'rgba(114, 28, 36, 0.2)' : 'rgba(15, 81, 50, 0.2)'};
     width: 100%;
     transform: scaleX(1);
     transform-origin: left;
@@ -688,16 +762,16 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
   
   notification.appendChild(progressBar);
   
-  // Contenido de la notificación
+  // Contenido de la notificación (minimalista)
   notification.innerHTML += `
-    <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
       <div style="flex: 1;">
-        <div style="font-size: 16px; font-weight: 600; text-align: center;">
+        <div style="font-size: 13px; font-weight: 400; text-align: center; line-height: 1.4;">
           ${mensaje}
         </div>
       </div>
       <button onclick="this.parentElement.parentElement.remove()" 
-              style="background: none; border: none; color: white; font-size: 18px; cursor: pointer; padding: 0; margin-left: 12px; opacity: 0.7; transition: opacity 0.2s;">
+              style="background: none; border: none; color: ${tipo === 'danger' ? '#721c24' : '#0f5132'}; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
         ×
       </button>
     </div>
@@ -728,21 +802,22 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
     }
   }, 3000);
   
-  // Efecto hover
+  // Efecto hover (más sutil)
   notification.addEventListener('mouseenter', () => {
-    notification.style.transform = 'translateX(0) scale(1.02)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 12px rgba(0,0,0,0.15)';
     progressBar.style.transition = 'none';
   });
   
   notification.addEventListener('mouseleave', () => {
-    notification.style.transform = 'translateX(0) scale(1)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
     progressBar.style.transition = 'transform 3s linear';
   });
 }
 
 // Función para mostrar mensaje con botón deshacer
 function mostrarMensajeConDeshacer(mensaje, productoId) {
-  console.log('Mostrando mensaje con deshacer:', mensaje, productoId);
   
   // Crear el contenedor de notificaciones si no existe
   let notificationContainer = document.getElementById('notification-container');
@@ -751,42 +826,44 @@ function mostrarMensajeConDeshacer(mensaje, productoId) {
     notificationContainer.id = 'notification-container';
     notificationContainer.style.cssText = `
       position: fixed;
-      top: 20px;
-      right: 20px;
+      top: 16px;
+      right: 16px;
       z-index: 9999;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      max-width: 350px;
+      gap: 8px;
+      max-width: 320px;
     `;
     document.body.appendChild(notificationContainer);
   }
   
-  // Crear la notificación con botón deshacer
+  // Crear la notificación con botón deshacer (diseño minimalista)
   const notification = document.createElement('div');
   notification.className = 'notification';
   notification.style.cssText = `
-    background: #dc3545;
-    color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    background: #f8d7da;
+    color: #721c24;
+    padding: 10px 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid #f5c2c7;
     transform: translateX(400px);
     transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     position: relative;
     overflow: hidden;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 13px;
   `;
   
-  // Agregar barra de progreso
+  // Agregar barra de progreso (más sutil)
   const progressBar = document.createElement('div');
   progressBar.style.cssText = `
     position: absolute;
     bottom: 0;
     left: 0;
-    height: 3px;
-    background: rgba(255,255,255,0.3);
+    height: 2px;
+    background: rgba(114, 28, 36, 0.2);
     width: 100%;
     transform: scaleX(1);
     transform-origin: left;
@@ -795,23 +872,23 @@ function mostrarMensajeConDeshacer(mensaje, productoId) {
   
   notification.appendChild(progressBar);
   
-  // Contenido de la notificación con botón deshacer
+  // Contenido de la notificación con botón deshacer (minimalista)
   notification.innerHTML += `
-    <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
       <div style="flex: 1;">
-        <div style="font-size: 16px; font-weight: 600; margin-bottom: 8px; text-align: center;">
+        <div style="font-size: 13px; font-weight: 400; margin-bottom: 6px; text-align: center; line-height: 1.4;">
           ${mensaje}
         </div>
         <div style="text-align: center;">
           <button id="btnDeshacerEliminacion" 
                   onclick="restaurarProducto(${productoId}, this)" 
-                  style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; transition: all 0.2s; font-weight: 500;">
+                  style="background: rgba(114, 28, 36, 0.1); border: 1px solid rgba(114, 28, 36, 0.2); color: #721c24; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; transition: all 0.2s; font-weight: 400;">
             Deshacer
           </button>
         </div>
       </div>
       <button onclick="this.parentElement.parentElement.remove()" 
-              style="background: none; border: none; color: white; font-size: 18px; cursor: pointer; padding: 0; margin-left: 12px; opacity: 0.7; transition: opacity 0.2s;">
+              style="background: none; border: none; color: #721c24; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
         ×
       </button>
     </div>
@@ -856,7 +933,6 @@ function mostrarMensajeConDeshacer(mensaje, productoId) {
 
 // Función para restaurar producto
 function restaurarProducto(productoId, button) {
-  console.log('Restaurando producto:', productoId);
   
   // Deshabilitar botón
   button.disabled = true;
@@ -907,167 +983,36 @@ function restaurarProducto(productoId, button) {
 
 // Función para actualizar la tabla de productos dinámicamente
 function actualizarTablaProductos() {
-  console.log('Actualizando tabla de productos...');
+  // Buscar el contenedor de la tabla
+  let tableWrapper = document.getElementById('table-wrapper') || document.querySelector('.unified-table-wrapper');
   
-  // Obtener los datos actualizados de la tabla
-  fetch(window.location.href)
-    .then(response => response.text())
-    .then(html => {
-      console.log('HTML recibido, longitud:', html.length);
-      
-      // Crear un elemento temporal para parsear el HTML
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(html, 'text/html');
-      
-      // Verificar si hay productos en la nueva respuesta
-      const nuevaTabla = doc.querySelector('.table-responsive');
-      const nuevoCardTabla = doc.querySelector('.card.shadow-lg.border-0.mb-4');
-      const nuevoMensaje = doc.querySelector('.alert-info');
-      const cardActual = document.querySelector('.card.shadow-lg.border-0.mb-4');
-      const cardMensaje = document.querySelector('.card.shadow-lg.border-0:not(.mb-4)');
-      
-      console.log('Elementos encontrados:', {
-        nuevaTabla: !!nuevaTabla,
-        nuevoCardTabla: !!nuevoCardTabla,
-        nuevoMensaje: !!nuevoMensaje,
-        cardActual: !!cardActual,
-        cardMensaje: !!cardMensaje
-      });
-      
-      if (nuevaTabla && cardActual) {
-        // Hay productos, actualizar la tabla
-        const tablaActual = cardActual.querySelector('.table-responsive');
-        console.log('Tabla actual encontrada:', !!tablaActual);
-        
-        if (tablaActual) {
-          console.log('Reemplazando contenido de la tabla...');
-          tablaActual.innerHTML = nuevaTabla.innerHTML;
-          
-          // Reinicializar DataTables
-          if ($.fn.DataTable.isDataTable('.datatable')) {
-            console.log('Destruyendo DataTable existente...');
-            $('.datatable').DataTable().destroy();
-          }
-          
-          // Reinicializar DataTables con la nueva tabla
-          console.log('Reinicializando DataTable...');
-          const table = $('.datatable').DataTable({
-            language: {
-              info: "Mostrando _START_ de _END_ | Total _TOTAL_ producto(s)",
-              infoEmpty: "Sin productos para mostrar",
-              lengthMenu: "Mostrar _MENU_ productos",
-              search: "🔍 Buscar:",
-              zeroRecords: "No se encontraron resultados.",
-              infoFiltered: "(filtrado de un total de _MAX_ producto(s))",
-              paginate: {
-                first: '',
-                last: '',
-                next: '',
-                previous: ''
-              }
-            },
-            dom: 'lrtip',
-            pageLength: 10,
-            lengthMenu: [5, 10, 15, 25],
-            columnDefs: [
-              { orderable: false, targets: [2, 7] }
-            ],
-            pagingType: 'full_numbers',
-          });
-          
-          // Reconfigurar el buscador
-          $('#searchProductos').off('input').on('input', function () {
-            const val = this.value.toLowerCase();
-
-            $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
-              const nombre = data[0].toLowerCase();
-              const marca = data[1].toLowerCase();
-              const codigo = data[3].toLowerCase();
-              return nombre.includes(val) || marca.includes(val) || codigo.includes(val);
-            });
-
-            table.draw();
-            $.fn.dataTable.ext.search.pop();
-          });
-          
-          console.log('Tabla actualizada correctamente');
-        } else {
-          console.error('No se pudo encontrar la tabla actual dentro del card');
-        }
-      } else if (nuevoCardTabla && cardMensaje) {
-        // Si no existe la tabla actual pero sí existe el card del mensaje, reemplazar el card por el card de la tabla
-        console.log('Reemplazando card de mensaje por card de tabla...');
-        cardMensaje.outerHTML = nuevoCardTabla.outerHTML;
-        
-
-        
-        // Reinicializar DataTables
-        if ($.fn.DataTable.isDataTable('.datatable')) {
-          $('.datatable').DataTable().destroy();
-        }
-        
-        const table = $('.datatable').DataTable({
-          language: {
-            info: "Mostrando _START_ de _END_ | Total _TOTAL_ producto(s)",
-            infoEmpty: "Sin productos para mostrar",
-            lengthMenu: "Mostrar _MENU_ productos",
-            search: "🔍 Buscar:",
-            zeroRecords: "No se encontraron resultados.",
-            infoFiltered: "(filtrado de un total de _MAX_ producto(s))",
-            paginate: {
-              first: '',
-              last: '',
-              next: '',
-              previous: ''
-            }
-          },
-          dom: 'lrtip',
-                      pageLength: 10,
-          lengthMenu: [5, 10, 15, 25],
-          columnDefs: [
-            { orderable: false, targets: [2, 7] }
-          ],
-          pagingType: 'full_numbers',
-        });
-        
-        // Reconfigurar el buscador
-        $('#searchProductos').off('input').on('input', function () {
-          const val = this.value.toLowerCase();
-          $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
-            const nombre = data[0].toLowerCase();
-            const marca = data[1].toLowerCase();
-            const codigo = data[3].toLowerCase();
-            return nombre.includes(val) || marca.includes(val) || codigo.includes(val);
-          });
-          table.draw();
-          $.fn.dataTable.ext.search.pop();
-        });
-        
-        console.log('Card de tabla restaurado correctamente');
-      } else if (nuevoMensaje) {
-        // No hay productos, mostrar mensaje
-        console.log('Mostrando mensaje de "no hay productos"');
-        const contenedorActual = document.querySelector('.action-bar').nextElementSibling;
-        console.log('Contenedor actual encontrado:', !!contenedorActual);
-        
-        if (contenedorActual) {
-          contenedorActual.outerHTML = nuevoMensaje.parentElement.parentElement.outerHTML;
-          console.log('Mensaje de "no hay productos" mostrado');
-        } else {
-          console.error('No se pudo encontrar el contenedor para mostrar el mensaje');
-        }
-      } else {
-        console.error('No se pudo encontrar la tabla ni el mensaje en la respuesta');
-        console.log('Elementos buscados en el HTML:', {
-          tableResponsive: doc.querySelectorAll('.table-responsive').length,
-          alertInfo: doc.querySelectorAll('.alert-info').length,
-          cards: doc.querySelectorAll('.card').length
-        });
+  // Si no existe el contenedor de la tabla, buscar el div con el mensaje "No hay productos"
+  if (!tableWrapper) {
+    // Buscar el div que contiene el mensaje de "No hay productos registrados"
+    const noDataCard = document.querySelector('.card.shadow-lg.border-0 .alert-info');
+    if (noDataCard) {
+      // Encontrar el contenedor padre (el card)
+      const cardContainer = noDataCard.closest('.card.shadow-lg.border-0');
+      if (cardContainer) {
+        // Crear el contenedor de la tabla
+        tableWrapper = document.createElement('div');
+        tableWrapper.className = 'unified-table-wrapper';
+        tableWrapper.id = 'table-wrapper';
+        // Reemplazar el card con el nuevo contenedor
+        cardContainer.parentNode.replaceChild(tableWrapper, cardContainer);
       }
-    })
-    .catch(error => {
-      console.error('Error al actualizar la tabla:', error);
-    });
+    }
+  }
+  
+  // Usar el sistema unificado de tablas
+  if (typeof refreshTable === 'function') {
+    refreshTable();
+  } else if (typeof updateTableContent === 'function') {
+    updateTableContent(window.location.href);
+        } else {
+    // Fallback: recargar la página completa
+    window.location.reload();
+  }
 }
 
 // Limpiar mensajes al abrir modal de eliminación
@@ -1088,6 +1033,10 @@ addProductModal.addEventListener('show.bs.modal', function() {
     form.reset();
   }
   
+  // Limpiar categorías seleccionadas
+  categoriasSeleccionadas['add'] = [];
+  actualizarBadgesCategorias('add');
+  
   // Limpiar clases de validación
   const inputs = this.querySelectorAll('.form-control');
   inputs.forEach(input => {
@@ -1102,7 +1051,7 @@ addProductModal.addEventListener('show.bs.modal', function() {
   
   // Inicializar autocompletado de categorías para el modal de agregar
   setTimeout(() => {
-    inicializarAutocompletadoCategorias();
+    inicializarCategoriaInputs('add');
   }, 100);
 });
 
@@ -1148,197 +1097,501 @@ if (deleteProductModal) {
 
 
 $(document).ready(function () {
-  const table = $('.datatable').DataTable({
-    language: {
-      info: "Mostrando _START_ de _END_ | Total _TOTAL_ producto(s)",
-      infoEmpty: "Sin productos para mostrar",
-      lengthMenu: "Mostrar _MENU_ productos",
-      search: "🔍 Buscar:",
-      zeroRecords: "No se encontraron resultados.",
-      infoFiltered: "(filtrado de un total de _MAX_ producto(s))",
-      paginate: {
-        first: '',
-        last: '',
-        next: '',
-        previous: ''
-      }
-    },
-    dom: 'lrtip',
-    pageLength: 10,
-    lengthMenu: [5, 10, 15, 25],
-    columnDefs: [
-      { orderable: false, targets: [2, 7] }
-    ],
-    pagingType: 'full_numbers',
-  });
+  // El sistema unificado de tablas maneja la búsqueda, ordenamiento y paginación
+  // No necesitamos inicializar DataTables aquí
 
-  $('#searchProductos').on('input', function () {
-    const val = this.value.toLowerCase();
-
-    $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
-      const nombre = data[0].toLowerCase();
-      const marca = data[1].toLowerCase();
-      const codigo = data[4].toLowerCase(); // índice correcto para Código SKU
-      return nombre.includes(val) || marca.includes(val) || codigo.includes(val);
-    });
-
-    table.draw();
-    $.fn.dataTable.ext.search.pop();
-  });
-
-  // Configuración global para la paginación de DataTables
-  $.fn.DataTable.ext.pager.numbers_length = 5;
-
-  // Inicializar autocompletado de categorías cuando se cargan los modales
-  inicializarAutocompletadoCategorias();
+  // Hacer funciones disponibles globalmente
+  window.removerCategoria = removerCategoria;
+  window.toggleCategoria = toggleCategoria;
+  
+  // Inicializar el listener global para cerrar opciones al hacer clic fuera
+  // Usar click con capture: false para que se ejecute después de los eventos de las opciones
+  document.addEventListener('click', function(e) {
+    // Usar setTimeout para que se ejecute después de que se procesen los eventos de las opciones
+    setTimeout(() => {
+      handleClickOutsideCategorias(e);
+    }, 150);
+  }, false);
 });
 
-// Funciones para autocompletado de categorías
-function inicializarAutocompletadoCategorias() {
-  // Autocompletado para modal de agregar
-  const addCategoriaInput = document.getElementById('add-categoria');
-  const addCategoriaHidden = document.getElementById('add-categoria-hidden');
-  const addCategoriaSuggestions = document.getElementById('add-categoria-suggestions');
+// Funciones para selección múltiple de categorías con checkboxes
+let categoriasSeleccionadas = {
+  'add': [],
+  'edit': []
+};
 
-  if (addCategoriaInput && addCategoriaHidden && addCategoriaSuggestions) {
-    // Remover event listeners existentes para evitar duplicados
-    addCategoriaInput.removeEventListener('input', function() { fetchCategorias('add'); });
-    addCategoriaInput.removeEventListener('focus', function() { fetchCategorias('add'); });
-    
-    addCategoriaInput.addEventListener('input', function() {
-      fetchCategorias('add');
-    });
+// Bandera para prevenir que el click fuera se ejecute inmediatamente
+let categoriaClickJustHappened = false;
+let categoriaClickTimeout = null;
+let categoriaOptionClickJustHappened = false;
+let categoriaOptionClickTimeout = null;
 
-    addCategoriaInput.addEventListener('focus', function() {
-      fetchCategorias('add');
-    });
-  }
+function inicializarCategoriaInputs(mode) {
+  const categoriaContainer = document.getElementById(`${mode}-categoria-container`);
+  const categoriaInput = document.getElementById(`${mode}-categoria`);
+  const categoriaBtn = document.getElementById(`${mode}-categoria-btn`);
+  const categoriaOptions = document.getElementById(`${mode}-categoria-options`);
 
-  // Autocompletado para modal de editar
-  const editCategoriaInput = document.getElementById('edit-categoria');
-  const editCategoriaHidden = document.getElementById('edit-categoria-hidden');
-  const editCategoriaSuggestions = document.getElementById('edit-categoria-suggestions');
-
-  if (editCategoriaInput && editCategoriaHidden && editCategoriaSuggestions) {
-    // Remover event listeners existentes para evitar duplicados
-    editCategoriaInput.removeEventListener('input', function() { fetchCategorias('edit'); });
-    editCategoriaInput.removeEventListener('focus', function() { fetchCategorias('edit'); });
-    
-    editCategoriaInput.addEventListener('input', function() {
-      fetchCategorias('edit');
-    });
-
-    editCategoriaInput.addEventListener('focus', function() {
-      fetchCategorias('edit');
-    });
-  }
-
-  // Cerrar sugerencias al hacer clic fuera (event listener global)
-  document.removeEventListener('click', handleClickOutside);
-  document.addEventListener('click', handleClickOutside);
-}
-
-function handleClickOutside(e) {
-  const addCategoriaInput = document.getElementById('add-categoria');
-  const addCategoriaSuggestions = document.getElementById('add-categoria-suggestions');
-  const editCategoriaInput = document.getElementById('edit-categoria');
-  const editCategoriaSuggestions = document.getElementById('edit-categoria-suggestions');
-
-  if (addCategoriaInput && addCategoriaSuggestions) {
-    if (!addCategoriaInput.contains(e.target) && !addCategoriaSuggestions.contains(e.target)) {
-      closeCategoriaSuggestions('add');
-    }
-  }
-
-  if (editCategoriaInput && editCategoriaSuggestions) {
-    if (!editCategoriaInput.contains(e.target) && !editCategoriaSuggestions.contains(e.target)) {
-      closeCategoriaSuggestions('edit');
-    }
-  }
-}
-
-function fetchCategorias(mode) {
-  const input = document.getElementById(`${mode}-categoria`);
-  const suggestions = document.getElementById(`${mode}-categoria-suggestions`);
-  
-  if (!input || !suggestions) return;
-  
-  const query = input.value.trim();
-  
-  // Mostrar todas las categorías si no hay texto de búsqueda
-  const url = `/producto/autocomplete_categorias/?q=${encodeURIComponent(query)}`;
-  
-  fetch(url)
-    .then(res => res.json())
-    .then(data => {
-      const categorias = data.results || [];
-      renderCategoriaSuggestions(mode, categorias);
-    })
-    .catch(error => {
-      console.error('Error en fetchCategorias:', error);
-    });
-}
-
-function renderCategoriaSuggestions(mode, items) {
-  const input = document.getElementById(`${mode}-categoria`);
-  const hidden = document.getElementById(`${mode}-categoria-hidden`);
-  const suggestions = document.getElementById(`${mode}-categoria-suggestions`);
-  
-  if (!input || !hidden || !suggestions) return;
-  
-  suggestions.innerHTML = '';
-  if (!items.length) {
-    suggestions.style.display = 'none';
+  if (!categoriaInput || !categoriaOptions) {
+    console.error(`No se encontraron los elementos para ${mode}`);
     return;
   }
   
-  // Limitar a 5 resultados
-  const limitedItems = items.slice(0, 5);
-  
-  limitedItems.forEach((item) => {
-    const div = document.createElement('button');
-    div.type = 'button';
-    div.className = 'list-group-item list-group-item-action';
-    
-    // Truncar la descripción si es muy larga (no cortar palabras y permitir unas 3 palabras más)
-    let descripcionTruncada = '';
-    if (item.descripcion) {
-      const limite = 65; // un poco más largo que antes
-      if (item.descripcion.length > limite) {
-        let sub = item.descripcion.substring(0, limite);
-        // Buscar el último espacio antes del límite para no cortar palabras
-        const ultimoEspacio = sub.lastIndexOf(' ');
-        if (ultimoEspacio > 0) {
-          sub = sub.substring(0, ultimoEspacio);
-        }
-        descripcionTruncada = sub + '...';
-      } else {
-        descripcionTruncada = item.descripcion;
-      }
+  // Función para abrir/cerrar opciones usando mousedown
+  const toggleOptions = function(e) {
+    // Si el click fue dentro del panel de opciones, no hacer nada
+    if (categoriaOptions && categoriaOptions.contains(e.target)) {
+      return;
     }
     
-    div.innerHTML = `
-      <div class="d-flex justify-content-between align-items-center">
-        <div>
-          <strong>${item.nombre}</strong>
-        </div>
-      </div>
-    `;
-    div.onclick = function() {
-      input.value = item.nombre;
-      hidden.value = item.id;
-      closeCategoriaSuggestions(mode);
-    };
-    suggestions.appendChild(div);
-  });
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    }
+    
+    // Marcar que acaba de ocurrir un click
+    categoriaClickJustHappened = true;
+    
+    // Limpiar timeout anterior si existe
+    if (categoriaClickTimeout) {
+      clearTimeout(categoriaClickTimeout);
+    }
+    
+    // Resetear la bandera después de 300ms
+    categoriaClickTimeout = setTimeout(() => {
+      categoriaClickJustHappened = false;
+    }, 300);
+    
+    
+    // Usar setTimeout para asegurar que se ejecute después del evento de click
+    setTimeout(() => {
+      // Si las opciones están vacías o no se han cargado, cargarlas primero
+      if (categoriaOptions.innerHTML === '' || categoriaOptions.innerHTML.trim() === '') {
+        // Agregar clase open para activar animación de rotación
+        const btn = document.getElementById(`${mode}-categoria-btn`);
+        if (btn) {
+          btn.classList.add('open');
+        }
+        cargarTodasLasCategorias(mode);
+      } else {
+        toggleCategoriaOptions(mode);
+      }
+    }, 0);
+  };
   
-  suggestions.style.display = 'block';
+  // Solo agregar listeners al input y botón, NO al contenedor completo
+  // Esto evita que se abran las opciones al hacer clic en las etiquetas
+  if (categoriaInput) {
+    categoriaInput.addEventListener('mousedown', function(e) {
+      e.stopPropagation();
+      toggleOptions(e);
+    }, true);
+    categoriaInput.addEventListener('focus', function(e) {
+      e.preventDefault();
+      toggleOptions(e);
+    }, true);
+  }
+  
+  if (categoriaBtn) {
+    categoriaBtn.addEventListener('mousedown', function(e) {
+      e.stopPropagation();
+      toggleOptions(e);
+    }, true);
+  }
+  
+  // Prevenir que los clics en las etiquetas abran las opciones
+  // PERO permitir que el botón de cerrar (X) funcione
+  const categoriasSelected = document.getElementById(`${mode}-categorias-selected`);
+  if (categoriasSelected) {
+    categoriasSelected.addEventListener('mousedown', function(e) {
+      // Si el clic fue en el botón de cerrar o en sus hijos (el icono X), no hacer nada
+      if (e.target.classList.contains('btn-close') || 
+          e.target.closest('.btn-close') || 
+          e.target.tagName === 'BUTTON' && e.target.classList.contains('btn-close')) {
+        return; // Dejar que el onclick del botón funcione
+      }
+      // Si el clic fue en la etiqueta (badge) pero no en el botón, prevenir que abra las opciones
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    }, false); // Cambiar a false para que se ejecute después del onclick del botón
+    
+    categoriasSelected.addEventListener('click', function(e) {
+      // Si el clic fue en el botón de cerrar o en sus hijos, no hacer nada
+      if (e.target.classList.contains('btn-close') || 
+          e.target.closest('.btn-close') || 
+          e.target.tagName === 'BUTTON' && e.target.classList.contains('btn-close')) {
+        return; // Dejar que el onclick del botón funcione
+      }
+      // Si el clic fue en la etiqueta pero no en el botón, prevenir que abra las opciones
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    }, false); // Cambiar a false para que se ejecute después del onclick del botón
+  }
+  
+  // Prevenir que los clicks dentro del panel de opciones se propaguen
+  if (categoriaOptions) {
+    categoriaOptions.addEventListener('mousedown', function(e) {
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    }, true);
+    
+    categoriaOptions.addEventListener('click', function(e) {
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    }, true);
+  }
+  
 }
 
-function closeCategoriaSuggestions(mode) {
-  const suggestions = document.getElementById(`${mode}-categoria-suggestions`);
-  if (suggestions) {
-    suggestions.style.display = 'none';
+function toggleCategoriaOptions(mode) {
+  const options = document.getElementById(`${mode}-categoria-options`);
+  const container = document.getElementById(`${mode}-categoria-container`);
+  
+  if (!options) {
+    console.error(`No se encontró el elemento ${mode}-categoria-options`);
+    return;
+  }
+  
+  const isVisible = options.style.display !== 'none' && options.style.display !== '';
+  
+  const btn = document.getElementById(`${mode}-categoria-btn`);
+  
+  if (!isVisible) {
+    // Mostrar opciones
+    options.style.display = 'block';
+    
+    // Agregar clase open para activar animación de rotación
+    if (btn) {
+      btn.classList.add('open');
+    }
+    
+    // Ajustar el ancho para que coincida exactamente con el contenedor
+    // Usar requestAnimationFrame para asegurar que el DOM esté actualizado
+    requestAnimationFrame(() => {
+      if (container) {
+        const containerRect = container.getBoundingClientRect();
+        const containerWidth = containerRect.width;
+        options.style.width = containerWidth + 'px';
+        options.style.left = '0px';
+      }
+    });
+    
+    if (options.innerHTML === '' || options.innerHTML.trim() === '') {
+      cargarTodasLasCategorias(mode);
+    }
+  } else {
+    // Ocultar opciones
+    options.style.display = 'none';
+    
+    // Quitar clase open para restaurar flecha
+    if (btn) {
+      btn.classList.remove('open');
+    }
+  }
+}
+
+function cargarTodasLasCategorias(mode) {
+  const options = document.getElementById(`${mode}-categoria-options`);
+  if (!options) {
+    console.error(`No se encontró el elemento ${mode}-categoria-options`);
+    return;
+  }
+  
+  // Asegurar que la flecha esté rotada cuando se cargan las opciones
+  const btn = document.getElementById(`${mode}-categoria-btn`);
+  if (btn) {
+    btn.classList.add('open');
+  }
+  
+  // Mostrar loading
+  options.innerHTML = '<div class="list-group-item text-center text-muted">Cargando categorías...</div>';
+  options.style.display = 'block';
+  
+  fetch('/producto/autocomplete_categorias/?q=&all=true')
+    .then(res => {
+      if (!res.ok) {
+        throw new Error('Error en la respuesta del servidor');
+      }
+      return res.json();
+    })
+    .then(data => {
+      const categorias = data.results || [];
+      if (categorias.length === 0) {
+        options.innerHTML = '<div class="list-group-item text-center text-muted">No hay categorías disponibles</div>';
+      } else {
+        renderCategoriaCheckboxes(mode, categorias);
+      }
+    })
+    .catch(error => {
+      console.error('Error al cargar categorías:', error);
+      options.innerHTML = '<div class="list-group-item text-center text-danger">Error al cargar categorías. Intenta recargar la página.</div>';
+    });
+}
+
+function renderCategoriaCheckboxes(mode, categorias) {
+  const options = document.getElementById(`${mode}-categoria-options`);
+  if (!options) return;
+  
+  options.innerHTML = '';
+  
+  if (categorias.length === 0) {
+    options.innerHTML = '<div class="list-group-item text-center text-muted">No hay categorías disponibles</div>';
+    return;
+  }
+  
+  const categoriasSeleccionadasIds = categoriasSeleccionadas[mode].map(c => c.id);
+  
+  categorias.forEach((categoria) => {
+    const div = document.createElement('div');
+    div.className = 'list-group-item';
+    div.style.cssText = 'padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid #f8f9fa;';
+    
+    const isSelected = categoriasSeleccionadasIds.includes(categoria.id);
+    const categoriaNombreEscapado = categoria.nombre.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    
+    div.innerHTML = `
+      <div class="form-check d-flex align-items-center">
+        <input class="form-check-input" type="checkbox" value="${categoria.id}" id="cat-${mode}-${categoria.id}" 
+               ${isSelected ? 'checked' : ''}>
+        <label class="form-check-label ms-2 flex-grow-1" for="cat-${mode}-${categoria.id}" style="cursor: pointer; margin: 0;">
+          <strong>${categoria.nombre}</strong>
+        </label>
+      </div>
+    `;
+    
+    const checkbox = div.querySelector('input[type="checkbox"]');
+    
+    // Agregar listener a toda la fila para permitir click en cualquier parte
+    div.addEventListener('click', function(e) {
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      
+      // Si el click fue directamente en el checkbox, el estado ya cambió automáticamente
+      // Si el click fue en otra parte, cambiar el estado manualmente
+      if (e.target !== checkbox) {
+        e.preventDefault();
+        checkbox.checked = !checkbox.checked;
+      }
+      
+      // Ejecutar toggle basado en el estado actual del checkbox
+      // Usar setTimeout para asegurar que el estado del checkbox se haya actualizado
+      setTimeout(() => {
+        toggleCategoria(mode, categoria.id, categoria.nombre);
+      }, 0);
+    }, true);
+    
+    // Agregar listener al checkbox para el evento change (cuando se hace clic directamente en el checkbox)
+    checkbox.addEventListener('change', function(e) {
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      toggleCategoria(mode, categoria.id, categoria.nombre);
+    }, true);
+    
+    options.appendChild(div);
+  });
+}
+
+function toggleCategoria(mode, categoriaId, categoriaNombre) {
+  const checkbox = document.getElementById(`cat-${mode}-${categoriaId}`);
+  if (!checkbox) return;
+  
+  if (checkbox.checked) {
+    // Agregar categoría si no está ya seleccionada
+    if (!categoriasSeleccionadas[mode].some(c => c.id === categoriaId)) {
+      categoriasSeleccionadas[mode].push({ id: categoriaId, nombre: categoriaNombre });
+      actualizarBadgesCategorias(mode);
+    }
+      } else {
+    // Remover categoría
+    categoriasSeleccionadas[mode] = categoriasSeleccionadas[mode].filter(c => c.id !== categoriaId);
+    actualizarBadgesCategorias(mode);
+  }
+}
+
+function handleClickOutsideCategorias(e) {
+  // Si acaba de ocurrir un click en el campo de categoría, ignorar este evento
+  if (categoriaClickJustHappened) {
+    return;
+  }
+  
+  const addCategoriaContainer = document.getElementById('add-categoria-container');
+  const addCategoriaInput = document.getElementById('add-categoria');
+  const addCategoriaBtn = document.getElementById('add-categoria-btn');
+  const addCategoriaOptions = document.getElementById('add-categoria-options');
+  const editCategoriaContainer = document.getElementById('edit-categoria-container');
+  const editCategoriaInput = document.getElementById('edit-categoria');
+  const editCategoriaBtn = document.getElementById('edit-categoria-btn');
+  const editCategoriaOptions = document.getElementById('edit-categoria-options');
+  const addCategoriasSelected = document.getElementById('add-categorias-selected');
+  const editCategoriasSelected = document.getElementById('edit-categorias-selected');
+
+  // Verificar si el click fue dentro del panel de opciones (verificar el elemento y todos sus ancestros)
+  let clickedInAddOptions = false;
+  let clickedInEditOptions = false;
+  
+  if (addCategoriaOptions) {
+    let element = e.target;
+    while (element && element !== document.body) {
+      if (element === addCategoriaOptions || element.id === 'add-categoria-options') {
+        clickedInAddOptions = true;
+        break;
+      }
+      element = element.parentElement;
+    }
+  }
+  
+  if (editCategoriaOptions) {
+    let element = e.target;
+    while (element && element !== document.body) {
+      if (element === editCategoriaOptions || element.id === 'edit-categoria-options') {
+        clickedInEditOptions = true;
+        break;
+      }
+      element = element.parentElement;
+    }
+  }
+  
+  // Si el click fue dentro de las opciones, no cerrar
+  if (clickedInAddOptions || clickedInEditOptions) {
+    return;
+  }
+
+  // Verificar para modal de agregar
+  if (addCategoriaOptions && addCategoriaOptions.style.display !== 'none' && addCategoriaOptions.style.display !== '') {
+    const clickedInside = 
+      (addCategoriaContainer && addCategoriaContainer.contains(e.target)) ||
+      (addCategoriaInput && addCategoriaInput.contains(e.target)) ||
+      (addCategoriaBtn && addCategoriaBtn.contains(e.target)) ||
+      (addCategoriasSelected && addCategoriasSelected.contains(e.target));
+    
+    if (!clickedInside) {
+      addCategoriaOptions.style.display = 'none';
+      // Quitar clase open cuando se cierra desde fuera
+      if (addCategoriaBtn) {
+        addCategoriaBtn.classList.remove('open');
+      }
+    }
+  }
+
+  // Verificar para modal de editar
+  if (editCategoriaOptions && editCategoriaOptions.style.display !== 'none' && editCategoriaOptions.style.display !== '') {
+    const clickedInside = 
+      (editCategoriaContainer && editCategoriaContainer.contains(e.target)) ||
+      (editCategoriaInput && editCategoriaInput.contains(e.target)) ||
+      (editCategoriaBtn && editCategoriaBtn.contains(e.target)) ||
+      (editCategoriasSelected && editCategoriasSelected.contains(e.target));
+    
+    if (!clickedInside) {
+      editCategoriaOptions.style.display = 'none';
+      // Quitar clase open cuando se cierra desde fuera
+      if (editCategoriaBtn) {
+        editCategoriaBtn.classList.remove('open');
+      }
+    }
+  }
+}
+
+// Función obsoleta - ya no se usa
+
+// Función para actualizar checkboxes cuando se remueve una categoría
+function actualizarCheckboxesCategorias(mode) {
+  const options = document.getElementById(`${mode}-categoria-options`);
+  if (!options) return;
+  
+  const checkboxes = options.querySelectorAll('input[type="checkbox"]');
+  const categoriasSeleccionadasIds = categoriasSeleccionadas[mode].map(c => c.id);
+  
+  checkboxes.forEach(checkbox => {
+    const categoriaId = parseInt(checkbox.value);
+    checkbox.checked = categoriasSeleccionadasIds.includes(categoriaId);
+  });
+}
+
+function actualizarBadgesCategorias(mode) {
+  const container = document.getElementById(`${mode}-categorias-selected`);
+  const hidden = document.getElementById(`${mode}-categorias-hidden`);
+  const input = document.getElementById(`${mode}-categoria`);
+  const categoriaContainer = document.getElementById(`${mode}-categoria-container`);
+  
+  if (!container) return;
+  
+  container.innerHTML = '';
+  
+  categoriasSeleccionadas[mode].forEach((categoria) => {
+    const badge = document.createElement('span');
+    badge.className = 'badge bg-primary rounded-pill d-flex align-items-center gap-1';
+    badge.style.cssText = 'padding: 0.4em 0.75em; font-size: 0.85rem; font-weight: 500;';
+    badge.innerHTML = `
+      ${categoria.nombre}
+      <button type="button" class="btn-close btn-close-white" style="font-size: 0.7em; margin-left: 0.25em;" 
+              data-categoria-id="${categoria.id}" data-mode="${mode}" aria-label="Remover"></button>
+    `;
+    container.appendChild(badge);
+    
+    // Agregar listener al botón de cerrar
+    const closeBtn = badge.querySelector('.btn-close');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        removerCategoria(mode, categoria.id);
+      }, true);
+    }
+  });
+  
+  // Actualizar campo hidden con los IDs separados por comas
+  if (hidden) {
+    const ids = categoriasSeleccionadas[mode].map(c => c.id).join(',');
+    hidden.value = ids;
+  }
+  
+  // Mostrar u ocultar el input según si hay categorías seleccionadas
+  if (input) {
+    if (categoriasSeleccionadas[mode].length > 0) {
+      input.style.display = 'none';
+      input.style.opacity = '0';
+      input.placeholder = '';
+    } else {
+      input.style.display = 'block';
+      input.style.opacity = '1';
+      input.placeholder = 'Seleccionar Categoría(s)...';
+    }
+  }
+  
+  // Asegurar que el contenedor de badges sea visible
+  if (container) {
+    container.style.display = categoriasSeleccionadas[mode].length > 0 ? 'flex' : 'none';
+  }
+  
+}
+
+function removerCategoria(mode, categoriaId) {
+  // Prevenir que se abran las opciones al remover una categoría
+  if (categoriaClickJustHappened) {
+    categoriaClickJustHappened = false;
+    if (categoriaClickTimeout) {
+      clearTimeout(categoriaClickTimeout);
+      categoriaClickTimeout = null;
+    }
+  }
+  
+  categoriasSeleccionadas[mode] = categoriasSeleccionadas[mode].filter(c => c.id !== categoriaId);
+  actualizarBadgesCategorias(mode);
+  actualizarCheckboxesCategorias(mode);
+  
+  // Cerrar las opciones si están abiertas
+  const categoriaOptions = document.getElementById(`${mode}-categoria-options`);
+  if (categoriaOptions && categoriaOptions.style.display !== 'none') {
+    categoriaOptions.style.display = 'none';
+  }
+}
+
+// Función para actualizar checkboxes cuando se carga el modal de editar
+function actualizarCheckboxesAlCargar(mode) {
+  const options = document.getElementById(`${mode}-categoria-options`);
+  if (options && options.style.display !== 'none' && options.innerHTML !== '') {
+    actualizarCheckboxesCategorias(mode);
   }
 }
 
@@ -1350,17 +1603,7 @@ function inicializarContadorCaracteres() {
   
   if (addDescripcion && addCounter) {
     addDescripcion.addEventListener('input', function() {
-      const longitud = this.value.length;
-      addCounter.textContent = longitud;
-      
-      // Cambiar color cuando se acerca al límite
-      if (longitud >= 450) {
-        addCounter.style.color = '#dc3545'; // Rojo
-      } else if (longitud >= 400) {
-        addCounter.style.color = '#ffc107'; // Amarillo
-      } else {
-        addCounter.style.color = '#6c757d'; // Gris
-      }
+      addCounter.textContent = this.value.length;
     });
     
     // Inicializar contador
@@ -1373,17 +1616,7 @@ function inicializarContadorCaracteres() {
   
   if (editDescripcion && editCounter) {
     editDescripcion.addEventListener('input', function() {
-      const longitud = this.value.length;
-      editCounter.textContent = longitud;
-      
-      // Cambiar color cuando se acerca al límite
-      if (longitud >= 450) {
-        editCounter.style.color = '#dc3545'; // Rojo
-      } else if (longitud >= 400) {
-        editCounter.style.color = '#ffc107'; // Amarillo
-      } else {
-        editCounter.style.color = '#6c757d'; // Gris
-      }
+      editCounter.textContent = this.value.length;
     });
     
     // Inicializar contador

@@ -4,18 +4,7 @@
 
 {% block heading %}Enviar Código de Verificación{% endblock %}
 
-{% block messages %}
-  {% if messages %}
-    <div class="mb-3">
-      {% for message in messages %}
-        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-          {{ message }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endblock %}
+{% block messages %}{% endblock %}
 
 {% block form_fields %}
   <div class="alert alert-info py-2 px-3 mb-3" style="font-size:0.98rem; background:rgba(70,130,180,0.10); color:#4a90e2; border:1px solid #4a90e2;">
@@ -34,9 +23,93 @@
       autocomplete="email"
       autofocus
       aria-describedby="correoHelp"
-      value="{{ request.POST.correo|default:'' }}"
     />
+    <div id="correo-error" class="mt-1" style="display: none;">
+      <small class="text-danger">
+        <i class="bi bi-x-circle me-1"></i> <span class="error-text"></span>
+      </small>
+    </div>
   </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const correoInput = document.getElementById('correo');
+      const correoError = document.getElementById('correo-error');
+      const form = document.getElementById('login-form');
+      const submitButton = document.querySelector('button[type="submit"]');
+
+      // Limpiar error al escribir
+      correoInput.addEventListener('input', function() {
+        correoError.style.display = 'none';
+        correoInput.classList.remove('is-invalid');
+      });
+
+      // Función para mostrar error
+      function showError(message) {
+        correoError.querySelector('.error-text').textContent = message;
+        correoError.style.display = 'block';
+        correoInput.classList.add('is-invalid');
+      }
+
+      // Validar formato de email
+      function isValidEmail(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+      }
+
+      // Manejar envío del formulario con AJAX
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const correo = correoInput.value.trim();
+        
+        // Limpiar errores anteriores
+        correoError.style.display = 'none';
+        correoInput.classList.remove('is-invalid');
+        
+        // Validar correo vacío
+        if (!correo) {
+          showError('Ingresa tu correo electrónico');
+          return;
+        }
+        
+        // Validar formato de email
+        if (!isValidEmail(correo)) {
+          showError('El correo electrónico no es válido');
+          return;
+        }
+        
+        // Deshabilitar botón mientras se envía
+        submitButton.disabled = true;
+        
+        // Enviar formulario con AJAX
+        const formData = new FormData(form);
+        
+        fetch(form.action || window.location.href, {
+          method: 'POST',
+          body: formData,
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            if (data.redirect) {
+              window.location.href = data.redirect;
+            }
+          } else {
+            showError(data.message || 'Error al enviar el código');
+            submitButton.disabled = false;
+          }
+        })
+        .catch(error => {
+          showError('Error de conexión. Intenta nuevamente.');
+          submitButton.disabled = false;
+        });
+      });
+    });
+  </script>
 {% endblock %}
 
 {% block button_text %}<i class="bi bi-send"></i> Enviar Código{% endblock %}

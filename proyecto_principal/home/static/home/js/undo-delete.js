@@ -125,7 +125,6 @@ function setupUndoDelete(options = {}) {
     // Configurar evento de deshacer
     undoDelete.setupUndoEvent((deletedItem) => {
         // Callback por defecto - se puede sobrescribir
-        console.log('Restaurando elemento:', deletedItem);
         undoDelete.showRestoreMessage();
     });
     

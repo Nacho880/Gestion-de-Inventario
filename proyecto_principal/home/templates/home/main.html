@@ -18,7 +18,7 @@
 
 <!-- Tarjetas resumen -->
 <div class="row mb-4">
-    <div class="col-md-4 mb-3">
+    <div class="col-12 col-md-4 mb-3">
         <div class="card shadow-lg border-0 h-100">
             <div class="card-body text-center">
                 <i class="bi bi-box-seam fs-1 mb-2 text-primary"></i>
@@ -27,7 +27,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-4 mb-3">
+    <div class="col-12 col-md-4 mb-3">
         <div class="card shadow-lg border-0 h-100">
             <div class="card-body text-center">
                 <i class="bi bi-exclamation-triangle fs-1 mb-2 text-warning"></i>
@@ -36,7 +36,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-4 mb-3">
+    <div class="col-12 col-md-4 mb-3">
         <div class="card shadow-lg border-0 h-100">
             <div class="card-body text-center">
                 <i class="bi bi-x-circle fs-1 mb-2 text-danger"></i>
@@ -73,12 +73,12 @@
         <div class="row">
             <div class="col-md-4 mb-2">
                 <a href="{% url 'compras' %}" class="btn btn-success w-100 py-3 btn-texto-negro">
-                    <i class="bi bi-plus-circle me-2"></i>Realizar Compra
+                    <i class="bi bi-bag-check me-2"></i>Realizar Compra
                 </a>
             </div>
             <div class="col-md-4 mb-2">
                 <a href="{% url 'ventas' %}" class="btn btn-danger w-100 py-3 btn-texto-negro">
-                    <i class="bi bi-dash-circle me-2"></i>Realizar Venta
+                    <i class="bi bi-cash-coin me-2"></i>Realizar Venta
                 </a>
             </div>
             <div class="col-md-4 mb-2">
@@ -95,43 +95,66 @@
 
 
 {% if movimientos %}
-<div class="card shadow-lg border-0 mb-4">
-  <div class="card-header bg-gradient text-white fw-bold" style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);">
-    <i class="bi bi-clock-history me-2"></i>Historial de Movimientos
-  </div>
-  <div class="card-body px-4 py-4">
-    <div class="table-responsive">
-      <table id="tablaMovimientos" class="table datatable table-bordered table-striped table-hover align-middle text-center" style="width: 100%;">
-    <thead class="table-dark">
-      <tr>
-        <th class="text-center">Producto</th>
-        <th class="text-center">Tipo de Movimiento</th>
-        <th class="text-center">Cantidad</th>
-        <th class="text-center">Precio</th>
-        <th class="text-center">Fecha</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for mov in movimientos %}
-      <tr>
-        <td class="text-center">{{ mov.nombre_producto }}</td>
-        <td class="text-center">
-          {% if mov.tipo == 'C' %}
-            Compra
-          {% elif mov.tipo == 'V' %}
-            Venta
-          {% else %}
-            -
-          {% endif %}
-        </td>
-        <td class="text-center">{{ mov.cantidad }}</td>
-        <td class="text-center">${{ mov.precio_unitario|floatformat:0|intcomma }}</td>
-        <td class="text-center">{{ mov.fecha|date:"d/m/Y" }}</td>
-      </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
+<div class="unified-table-wrapper">
+  <div class="card shadow-lg border-0 mb-4">
+    <div class="card-header bg-gradient text-white fw-bold" style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);">
+      <i class="bi bi-clock-history me-2"></i>Historial de Movimientos
+    </div>
+    <div class="card-body px-4 py-4">
+      <div class="table-responsive">
+        <table id="tablaMovimientos" class="unified-table">
+          <thead>
+            <tr>
+              <th class="text-left">Producto</th>
+              <th class="text-left sortable" style="cursor: pointer;" onclick="sortMovimientosByTipo()">
+                Tipo de Movimiento
+                <span class="sort-icon">
+                  <span id="tipoSortIcon" class="sorting"></span>
+                </span>
+              </th>
+              <th class="text-center">Cantidad</th>
+              <th class="text-center">Precio</th>
+              <th class="text-center sortable" style="cursor: pointer;" onclick="sortMovimientosByFecha()">
+                Fecha
+                <span class="sort-icon">
+                  <span id="fechaSortIcon" class="sorting sorting_desc"></span>
+                </span>
+              </th>
+              <th class="text-center sortable" style="cursor: pointer;" onclick="sortMovimientosByHora()">
+                Hora
+                <span class="sort-icon">
+                  <span id="horaSortIcon" class="sorting"></span>
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for mov in movimientos %}
+            <tr>
+              <td class="text-left">{{ mov.nombre_producto }}</td>
+              <td class="text-center">
+                {% if mov.tipo == 'C' %}
+                  <span class="badge bg-success text-white d-inline-block text-center" style="width: 100px !important; border-radius: 0.375rem !important; padding: 0.4em 0.75em !important; font-weight: 500; font-size: 0.85rem; box-sizing: border-box;">
+                    <i class="bi bi-arrow-down-circle me-1"></i>COMPRA
+                  </span>
+                {% elif mov.tipo == 'V' %}
+                  <span class="badge bg-danger text-white d-inline-block text-center" style="width: 100px !important; border-radius: 0.375rem !important; padding: 0.4em 0.75em !important; font-weight: 500; font-size: 0.85rem; box-sizing: border-box;">
+                    <i class="bi bi-arrow-up-circle me-1"></i>VENTA
+                  </span>
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td class="text-center">{{ mov.cantidad }} {% if mov.cantidad == 1 %}unidad{% else %}unidades{% endif %}</td>
+              <td class="text-center">${{ mov.precio_unitario|floatformat:0|intcomma }}</td>
+              <td class="text-center">{{ mov.fecha|date:"d/m/Y" }}</td>
+              <td class="text-center">{{ mov.fecha|date:"H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </div>
 {% else %}
@@ -152,21 +175,46 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body px-4 py-3">
-        <p class="fw-semibold">Productos con bajo stock:</p>
-        <div style="max-height: 300px; overflow-y: auto;">
-          <ul class="list-unstyled">
-            {% for producto in productos_bajo_stock %}
-              <li class="mb-2">
-                <i class="bi bi-exclamation-circle text-warning me-2"></i>
-                <strong>{{ producto.nombre }}</strong> — quedan {{ producto.stock_actual }} <span class="text-muted">(stock actual)</span> | {{ producto.stock_minimo }} <span class="text-muted">(stock mínimo)</span>
-              </li>
-            {% endfor %}
-          </ul>
+        {% if productos_sin_stock %}
+        <div class="mb-4">
+          <p class="fw-semibold text-danger mb-2">Productos sin stock:</p>
+          <div style="max-height: 200px; overflow-y: auto;">
+            <ul class="list-unstyled">
+              {% for producto in productos_sin_stock %}
+                <li class="mb-2">
+                  <strong>{{ producto.nombre }}</strong> — Stock: {{ producto.stock_actual|default:0 }}
+                  {% if producto.stock_minimo %}
+                    <span class="text-muted">(mínimo: {{ producto.stock_minimo }})</span>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
         </div>
+        {% endif %}
+        
+        {% if productos_poco_stock %}
+        <div>
+          <p class="fw-semibold text-warning mb-2">Productos con poco stock:</p>
+          <div style="max-height: 200px; overflow-y: auto;">
+            <ul class="list-unstyled">
+              {% for producto in productos_poco_stock %}
+                <li class="mb-2">
+                  <strong>{{ producto.nombre }}</strong> — quedan {{ producto.stock_actual }} <span class="text-muted">(stock actual)</span> | {{ producto.stock_minimo }} <span class="text-muted">(stock mínimo)</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+        
+        {% if not productos_sin_stock and not productos_poco_stock %}
+        <p class="text-muted">No hay productos con stock bajo.</p>
+        {% endif %}
       </div>
       <div class="modal-footer px-4 pb-4">
-        <button class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cerrar</button>
-        <button class="btn btn-outline-danger rounded-pill px-4 fw-semibold" id="deshabilitarStockBajo">No mostrar más</button>
+        <button class="btn btn-outline-danger btn-sm rounded px-3 fw-semibold" id="deshabilitarStockBajo">No mostrar más</button>
+        <button class="btn btn-outline-secondary btn-sm rounded px-3" data-bs-dismiss="modal">Cerrar</button>
       </div>
     </div>
   </div>
@@ -225,14 +273,28 @@
   letter-spacing: 0.01em;
   box-shadow: none;
 }
+
+@media (max-width: 768px) {
+  /* Botones del modal footer en móvil - ocupar todo el ancho y apilarse */
+  #modalStockBajo .modal-footer {
+    padding: 1rem !important;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  
+  #modalStockBajo .modal-footer .btn {
+    width: 100%;
+    margin: 0;
+  }
+}
 </style>
 <script src="{% static 'home/js/main.js' %}"></script>
-<script src="{% static 'home/js/datatable-enhancements.js' %}"></script>
 
 <!-- Reloj en tiempo real -->
 <script>
 function actualizarReloj() {
     const ahora = new Date();
+    
     const opciones = { 
         year: 'numeric', 
         month: '2-digit', 
@@ -246,6 +308,164 @@ function actualizarReloj() {
 }
 setInterval(actualizarReloj, 1000);
 actualizarReloj();
+
+// Función para ordenar la tabla de movimientos por tipo
+let tipoSortOrder = 'asc'; // 'asc' = COMPRA primero, 'desc' = VENTA primero
+
+function sortMovimientosByTipo() {
+    const tabla = document.getElementById('tablaMovimientos');
+    const tbody = tabla.querySelector('tbody');
+    const filas = Array.from(tbody.querySelectorAll('tr'));
+    const icono = document.getElementById('tipoSortIcon');
+    
+    // Alternar entre asc y desc
+    tipoSortOrder = tipoSortOrder === 'asc' ? 'desc' : 'asc';
+    
+    // Actualizar icono
+    if (tipoSortOrder === 'asc') {
+        icono.className = 'sorting sorting_asc';
+    } else {
+        icono.className = 'sorting sorting_desc';
+    }
+    
+    // Resetear otros iconos
+    document.getElementById('fechaSortIcon').className = 'sorting';
+    document.getElementById('horaSortIcon').className = 'sorting';
+    
+    // Ordenar las filas por tipo
+    filas.sort((a, b) => {
+        const tipoA = a.cells[1].querySelector('span.badge')?.textContent.trim() || '';
+        const tipoB = b.cells[1].querySelector('span.badge')?.textContent.trim() || '';
+        
+        // COMPRA viene antes que VENTA alfabéticamente
+        if (tipoSortOrder === 'asc') {
+            return tipoA.localeCompare(tipoB); // COMPRA primero
+        } else {
+            return tipoB.localeCompare(tipoA); // VENTA primero
+        }
+    });
+    
+    // Limpiar tbody y agregar filas ordenadas
+    tbody.innerHTML = '';
+    filas.forEach(fila => tbody.appendChild(fila));
+}
+
+// Función para ordenar la tabla de movimientos por fecha
+let fechaSortOrder = 'desc'; // Por defecto descendente (más recientes primero)
+let horaSortOrder = 'desc'; // Por defecto descendente (más recientes primero)
+
+function sortMovimientosByHora() {
+    const tabla = document.getElementById('tablaMovimientos');
+    const tbody = tabla.querySelector('tbody');
+    const filas = Array.from(tbody.querySelectorAll('tr'));
+    const icono = document.getElementById('horaSortIcon');
+    
+    // Cambiar el orden
+    horaSortOrder = horaSortOrder === 'desc' ? 'asc' : 'desc';
+    
+    // Actualizar icono
+    if (horaSortOrder === 'desc') {
+        icono.className = 'sorting sorting_desc';
+    } else {
+        icono.className = 'sorting sorting_asc';
+    }
+    
+    // Resetear otros iconos
+    document.getElementById('fechaSortIcon').className = 'sorting';
+    document.getElementById('tipoSortIcon').className = 'sorting';
+    document.getElementById('horaSortIcon').className = 'sorting';
+    
+    // Ordenar filas por hora
+    filas.sort((a, b) => {
+        const horaA = a.cells[5].textContent.trim(); // Columna de hora (índice 5)
+        const horaB = b.cells[5].textContent.trim();
+        
+        // Convertir hora de formato HH:MM a minutos para comparar
+        const [horaA_h, minA] = horaA.split(':').map(Number);
+        const [horaB_h, minB] = horaB.split(':').map(Number);
+        const minutosA = horaA_h * 60 + minA;
+        const minutosB = horaB_h * 60 + minB;
+        
+        if (horaSortOrder === 'desc') {
+            return minutosB - minutosA; // Más tarde primero
+        } else {
+            return minutosA - minutosB; // Más temprano primero
+        }
+    });
+    
+    // Limpiar tbody y agregar filas ordenadas
+    tbody.innerHTML = '';
+    filas.forEach(fila => tbody.appendChild(fila));
+}
+
+function sortMovimientosByFecha() {
+    const tabla = document.getElementById('tablaMovimientos');
+    const tbody = tabla.querySelector('tbody');
+    const filas = Array.from(tbody.querySelectorAll('tr'));
+    const icono = document.getElementById('fechaSortIcon');
+    
+    // Cambiar el orden
+    fechaSortOrder = fechaSortOrder === 'desc' ? 'asc' : 'desc';
+    
+    // Actualizar icono con el mismo diseño que categoría
+    if (fechaSortOrder === 'desc') {
+        icono.className = 'sorting sorting_desc';
+    } else {
+        icono.className = 'sorting sorting_asc';
+    }
+    
+    // Resetear otros iconos
+    document.getElementById('tipoSortIcon').className = 'sorting';
+    document.getElementById('horaSortIcon').className = 'sorting';
+    
+    // Ordenar las filas
+    filas.sort((a, b) => {
+        const fechaA = a.cells[4].textContent.trim(); // Columna de fecha (índice 4)
+        const fechaB = b.cells[4].textContent.trim();
+        
+        // Convertir fecha DD/MM/YYYY a objeto Date para comparar
+        const partesA = fechaA.split('/');
+        const partesB = fechaB.split('/');
+        const dateA = new Date(partesA[2], partesA[1] - 1, partesA[0]);
+        const dateB = new Date(partesB[2], partesB[1] - 1, partesB[0]);
+        
+        if (fechaSortOrder === 'desc') {
+            return dateB - dateA; // Más recientes primero
+        } else {
+            return dateA - dateB; // Más antiguos primero
+        }
+    });
+    
+    // Limpiar tbody y agregar filas ordenadas
+    tbody.innerHTML = '';
+    filas.forEach(fila => tbody.appendChild(fila));
+}
+
+// Ordenar la tabla por fecha descendente al cargar la página (más recientes primero)
+document.addEventListener('DOMContentLoaded', function() {
+    const tabla = document.getElementById('tablaMovimientos');
+    if (tabla) {
+        const tbody = tabla.querySelector('tbody');
+        const filas = Array.from(tbody.querySelectorAll('tr'));
+        
+        // Ordenar en orden descendente
+        filas.sort((a, b) => {
+            const fechaA = a.cells[4].textContent.trim();
+            const fechaB = b.cells[4].textContent.trim();
+            
+            const partesA = fechaA.split('/');
+            const partesB = fechaB.split('/');
+            const dateA = new Date(partesA[2], partesA[1] - 1, partesA[0]);
+            const dateB = new Date(partesB[2], partesB[1] - 1, partesB[0]);
+            
+            return dateB - dateA; // Descendente (más recientes primero)
+        });
+        
+        // Limpiar tbody y agregar filas ordenadas
+        tbody.innerHTML = '';
+        filas.forEach(fila => tbody.appendChild(fila));
+    }
+});
 </script>
 {% endblock %}
 

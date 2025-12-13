@@ -12,17 +12,48 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
   <link href="{% static 'home/css/styles.css' %}?v=1.3" rel="stylesheet" />
+  <link href="{% static 'home/css/unified-table.css' %}?v=1.1" rel="stylesheet" />
   <link href="{% static 'home/css/datatable-improvements.css' %}?v=1.0" rel="stylesheet" />
   <link href="{% static 'home/css/mobile-consolidated.css' %}" rel="stylesheet" />
   <link href="{% static 'home/css/dark-mode-enhancements.css' %}?v=1.0" rel="stylesheet" />
+  <style>
+  /* Ajustar backdrop de modales para no cubrir el sidebar y topbar */
+  .modal-backdrop {
+    position: fixed !important;
+    top: 64px !important;
+    left: 280px !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: calc(100vw - 280px) !important;
+    height: calc(100vh - 64px) !important;
+  }
+  
+  /* En móviles, el backdrop cubre toda la pantalla */
+  @media (max-width: 768px) {
+    .modal-backdrop {
+      top: 64px !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: calc(100vh - 64px) !important;
+    }
+  }
+  </style>
   {% block extra_css %}{% endblock %}
   
   <script>
   // Establecer tema inmediatamente para evitar flash
   (function() {
-    const savedTheme = localStorage.getItem('theme') || 'light';
-    document.documentElement.setAttribute('data-theme', savedTheme);
-    document.documentElement.style.colorScheme = savedTheme;
+    // Detectar preferencia del sistema si no hay tema guardado
+    const savedTheme = localStorage.getItem('theme');
+    let theme = savedTheme;
+    
+    if (!savedTheme) {
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      theme = prefersDark ? 'dark' : 'light';
+    }
+    
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.style.colorScheme = theme;
   })();
   </script>
   <style>
@@ -69,17 +100,23 @@ textarea.form-control:focus {
   <a href="{% url 'proveedores' %}" class="nav-link {% if request.resolver_match.url_name == 'proveedores' %}active{% endif %}">
     <i class="bi bi-truck"></i> Proveedores
   </a>
-  <a href="{% url 'ventas' %}" class="nav-link {% if request.resolver_match.url_name == 'ventas' %}active{% endif %}">
-    <i class="bi bi-cash-stack"></i> Ventas
-  </a>
   <a href="{% url 'compras' %}" class="nav-link {% if request.resolver_match.url_name == 'compras' %}active{% endif %}">
-    <i class="bi bi-cart-plus"></i> Compras
+    <i class="bi bi-bag-check"></i> Compras
+  </a>
+  <a href="{% url 'ventas' %}" class="nav-link {% if request.resolver_match.url_name == 'ventas' %}active{% endif %}">
+    <i class="bi bi-cash-coin"></i> Ventas
   </a>
   <a href="{% url 'estadisticas' %}" class="nav-link {% if request.resolver_match.url_name == 'estadisticas' %}active{% endif %}">
     <i class="bi bi-graph-up"></i> Estadísticas
   </a>
+  {% if es_admin_user %}
   <a href="{% url 'lista_perfiles' %}" class="nav-link {% if request.resolver_match.url_name == 'lista_perfiles' %}active{% endif %}">
     <i class="bi bi-people"></i> Perfiles
+  </a>
+  {% endif %}
+  <div class="mt-auto"></div>
+  <a href="{% url 'configuracion_perfil' %}" class="nav-link {% if request.resolver_match.url_name == 'configuracion_perfil' %}active{% endif %}">
+    <i class="bi bi-gear"></i> Configuración
   </a>
 </nav>
 
@@ -138,7 +175,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 {% block extra_scripts %}
 <script src="{% static 'home/js/base_main.js' %}?v=1.6"></script>
-<script src="{% static 'home/js/datatable-enhancements.js' %}?v=1.0"></script>
+<script src="{% static 'home/js/unified-table.js' %}?v=1.0"></script>
 {% endblock %}
 
 <script>
@@ -149,7 +186,13 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // Función para obtener el tema actual
   function getCurrentTheme() {
-    return localStorage.getItem('theme') || 'light';
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+      return savedTheme;
+    }
+    // Si no hay tema guardado, detectar preferencia del sistema
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    return prefersDark ? 'dark' : 'light';
   }
   
   // Función para establecer el tema
@@ -188,11 +231,14 @@ document.addEventListener('DOMContentLoaded', function() {
   // Event listener para el botón de cambio de tema
   themeToggle.addEventListener('click', toggleTheme);
   
-  // Detectar preferencia del sistema si no hay tema guardado
-  if (!localStorage.getItem('theme')) {
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    setTheme(prefersDark ? 'dark' : 'light');
-  }
+  // Escuchar cambios en la preferencia del sistema (solo si no hay tema guardado)
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  mediaQuery.addEventListener('change', function(e) {
+    // Solo actualizar si el usuario no ha establecido una preferencia manual
+    if (!localStorage.getItem('theme')) {
+      setTheme(e.matches ? 'dark' : 'light');
+    }
+  });
   
   // Log inicial para debug
   console.log('Tema inicial:', savedTheme);

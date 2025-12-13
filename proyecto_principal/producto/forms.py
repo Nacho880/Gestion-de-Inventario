@@ -17,17 +17,17 @@ class ProductoForm(forms.ModelForm):
         widgets = {
             'descripcion': forms.Textarea(attrs={
                 'rows': 3,
-                'maxlength': 500,
-                'placeholder': 'Descripción del producto (máximo 500 caracteres)',
+                'maxlength': 200,
+                'placeholder': 'Descripción del producto (máximo 200 caracteres)',
                 'class': 'form-control'
             }),
         }
     
     def clean_descripcion(self):
         descripcion = self.cleaned_data.get('descripcion')
-        if descripcion and len(descripcion) > 500:
+        if descripcion and len(descripcion) > 200:
             raise forms.ValidationError(
-                'La descripción no puede exceder los 500 caracteres.'
+                'La descripción no puede exceder los 200 caracteres.'
             )
         return descripcion
 

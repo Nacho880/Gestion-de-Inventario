@@ -28,9 +28,9 @@
   </script>
 </head>
 <body>
-  <div class="container d-flex justify-content-center align-items-center min-vh-100">
+  <div class="container d-flex justify-content-center align-items-center min-vh-100 px-3">
     <!-- Botón de cambio de tema -->
-    <button id="themeToggle" class="btn btn-outline-secondary btn-sm position-absolute" style="top: 1rem; right: 1rem; z-index: 1000;" title="Cambiar tema">
+    <button id="themeToggle" class="btn btn-outline-secondary btn-sm position-fixed" style="top: 1rem; right: 1rem; z-index: 1000;" title="Cambiar tema">
       <i class="bi bi-sun-fill" id="themeIcon"></i>
     </button>
     
@@ -42,7 +42,7 @@
 
       {% block messages %}{% endblock %}
 
-      <form method="post" novalidate>
+      <form method="post" novalidate id="login-form">
         {% csrf_token %}
         {% block form_fields %}{% endblock %}
         <button type="submit" class="btn btn-primary w-100">{% block button_text %}Enviar{% endblock %}</button>

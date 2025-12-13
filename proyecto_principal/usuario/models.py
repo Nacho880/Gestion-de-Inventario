@@ -13,6 +13,8 @@ class Usuario(models.Model):
     correo = models.EmailField(max_length=254, unique=True)
     eliminado = models.BooleanField(default=False)
     fecha_eliminacion = models.DateTimeField(null=True, blank=True)
+    es_admin = models.BooleanField(default=False)
+    es_dueño = models.BooleanField(default=False)
 
     def set_password(self, raw_password):
         self.contraseña = make_password(raw_password)

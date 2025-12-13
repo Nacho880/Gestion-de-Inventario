@@ -1,164 +1,19 @@
 from django.shortcuts import render
-from django.db.models import Sum, F, FloatField
+from django.db.models import Sum, F, FloatField, Count, Q, Case, When, IntegerField, DecimalField
 from django.http import JsonResponse
-from home.models import Venta, Compra, DetalleVenta, DetalleCompra
+from home.models import Venta, Compra, DetalleVenta, DetalleCompra, Producto, Categoria, Proveedore
 from datetime import datetime, date, timedelta
-from home.models import Producto
 from django.utils import timezone
 from django.utils.timezone import localdate, make_aware, get_current_timezone
-from django.db import models
+from decimal import Decimal
 
 def estadisticas(request):
     nombre_usuario = request.session.get('usuario_nombre', 'Invitado')
-    
-    # Usar fecha local según la zona horaria de Django
     fecha_actual = localdate()
-    print(f"[DEBUG] Fecha actual local: {fecha_actual}")
-    ventas_hoy_debug = DetalleVenta.objects.filter(
-        venta__fecha__date=fecha_actual,
-        cantidad__gt=0,
-        venta__eliminado=False
-    )
-    print(f"[DEBUG] Ventas hoy encontradas: {ventas_hoy_debug.count()}")
-    for v in ventas_hoy_debug:
-        print(f"[DEBUG] Venta: {v.venta.id_venta}, Producto: {v.producto.nombre}, Cantidad: {v.cantidad}, Fecha: {v.venta.fecha}, Eliminado: {v.venta.eliminado}")
-    
-    # DEBUG: Listar ventas recientes
-    from datetime import timedelta
-    ventas_recientes = Venta.objects.filter(fecha__gte=fecha_actual - timedelta(days=3)).order_by('-fecha')
-    print("[DEBUG] Ventas recientes (últimos 3 días):")
-    for v in ventas_recientes:
-        print(f"[DEBUG] Venta ID: {v.id_venta}, Fecha: {v.fecha}, Eliminado: {v.eliminado}, Total: {v.total_venta}")
+    tz = get_current_timezone()
 
-    # Verificar si es una petición AJAX para el resumen del día
-    if request.GET.get('ajax') == 'resumen_dia':
-        
-        # Filtros específicos para el día actual
-        filtro_ventas_hoy = {'venta__fecha__date': fecha_actual, 'cantidad__gt': 0, 'venta__eliminado': False}
-        filtro_compras_hoy = {'compra__fecha__date': fecha_actual, 'compra__eliminado': False}
-
-        # Totales específicos del día actual
-        totales_ventas_hoy = DetalleVenta.objects.filter(**filtro_ventas_hoy).aggregate(
-            total_cant=Sum('cantidad'),
-            total_monto=Sum(F('cantidad') * F('precio_unitario'), output_field=FloatField())
-        )
-
-        totales_compras_hoy = DetalleCompra.objects.filter(**filtro_compras_hoy).aggregate(
-            total_cant=Sum('cantidad'),
-            total_monto=Sum(F('cantidad') * F('precio_compra'), output_field=FloatField())
-        )
-
-        # Producto más vendido del día actual
-        producto_mas_vendido_hoy = (
-            DetalleVenta.objects.filter(**filtro_ventas_hoy)
-            .values('producto__nombre')
-            .annotate(total_vendido=Sum('cantidad'))
-            .filter(total_vendido__gt=0)  # Filtrar productos con total vendido mayor a 0
-            .order_by('-total_vendido')
-            .first()
-        )
-        
-        # Si no hay producto más vendido hoy, mostrar el del historial
-        if not producto_mas_vendido_hoy:
-            producto_mas_vendido_hoy = (
-                DetalleVenta.objects.filter(
-                    cantidad__gt=0,
-                    venta__eliminado=False
-                )
-                .values('producto__nombre')
-                .annotate(total_vendido=Sum('cantidad'))
-                .filter(total_vendido__gt=0)
-                .order_by('-total_vendido')
-                .first()
-            )
-            if producto_mas_vendido_hoy:
-                producto_mas_vendido_hoy['es_historico'] = True
-        
-        # Si no hay producto más vendido hoy, mostrar el del historial
-        if not producto_mas_vendido_hoy:
-            producto_mas_vendido_hoy = (
-                DetalleVenta.objects.filter(
-                    cantidad__gt=0,
-                    venta__eliminado=False
-                )
-                .values('producto__nombre')
-                .annotate(total_vendido=Sum('cantidad'))
-                .filter(total_vendido__gt=0)
-                .order_by('-total_vendido')
-                .first()
-            )
-            if producto_mas_vendido_hoy:
-                producto_mas_vendido_hoy['es_historico'] = True
-
-        # Producto más comprado del día actual
-        producto_mas_comprado_hoy = (
-            DetalleCompra.objects.filter(**filtro_compras_hoy)
-            .values('producto__nombre')
-            .annotate(total_comprado=Sum('cantidad'))
-            .order_by('-total_comprado')
-            .first()
-        )
-
-        # Producto con mayor gasto del día actual
-        mayor_gasto_hoy = (
-            DetalleCompra.objects.filter(**filtro_compras_hoy)
-            .values('producto__nombre')
-            .annotate(monto_gastado=Sum(F('cantidad') * F('precio_compra'), output_field=FloatField()))
-            .order_by('-monto_gastado')
-            .first()
-        )
-
-        return JsonResponse({
-            'totales_ventas_hoy': {
-                'total_cant': totales_ventas_hoy['total_cant'] or 0,
-                'total_monto': float(totales_ventas_hoy['total_monto'] or 0)
-            },
-            'totales_compras_hoy': {
-                'total_cant': totales_compras_hoy['total_cant'] or 0,
-                'total_monto': float(totales_compras_hoy['total_monto'] or 0)
-            },
-            'producto_mas_vendido_hoy': producto_mas_vendido_hoy,
-            'producto_mas_comprado_hoy': producto_mas_comprado_hoy,
-            'mayor_gasto_hoy': mayor_gasto_hoy,
-        })
-
-    # Verificar si es una petición AJAX para los datos del día del gráfico
-    if request.GET.get('ajax') == 'datos_dia':
-        top = request.GET.get('top', 10)
-        
-        try:
-            top = int(top)
-            if top < 1:
-                top = 10
-        except ValueError:
-            top = 10
-
-        # Filtros específicos para el día actual (usar __date)
-        filtro_ventas_hoy = {'venta__fecha__date': fecha_actual}
-        
-        # Agregar filtro para excluir ventas con total 0 (reembolsadas) y ventas eliminadas
-        filtro_ventas_hoy['cantidad__gt'] = 0
-        filtro_ventas_hoy['venta__eliminado'] = False
-
-        # Productos vendidos del día actual para el gráfico
-        productos_vendidos_hoy = (
-            DetalleVenta.objects.filter(**filtro_ventas_hoy)
-            .values('producto__nombre')
-            .annotate(total_vendido=Sum('cantidad'))
-            .filter(total_vendido__gt=0)  # Filtrar productos con total vendido mayor a 0
-            .order_by('-total_vendido')[:top]
-        )
-
-        return JsonResponse({
-            'productos_vendidos_hoy': list(productos_vendidos_hoy),
-        })
-
+    # Parsear filtros de fecha
     top = request.GET.get('top', 10)
-    fecha_inicio_str = request.GET.get('fecha_inicio')
-    fecha_fin_str = request.GET.get('fecha_fin')
-
-    advertencia_fecha = False
-
     try:
         top = int(top)
         if top < 1:
@@ -166,106 +21,119 @@ def estadisticas(request):
     except ValueError:
         top = 10
 
+    fecha_inicio_str = request.GET.get('fecha_inicio')
+    fecha_fin_str = request.GET.get('fecha_fin')
+    
     def parse_fecha(fecha_str):
         try:
             return datetime.strptime(fecha_str, '%Y-%m-%d').date()
         except:
             return None
 
-    # fecha_actual ya está definido arriba
     fecha_inicio = parse_fecha(fecha_inicio_str)
     fecha_fin = parse_fecha(fecha_fin_str)
 
-    # Eliminar el filtrado por defecto de hoy: si no hay filtros de fecha, no aplicar ningún filtro
-    # (No asignar fecha_inicio ni fecha_fin por defecto)
-
-    # Si no hay filtros de fecha, mostrar todo el historial sin filtros
-    periodo_actual = 'historico'  # Por defecto es histórico (sin filtros)
-    if not fecha_inicio_str and not fecha_fin_str:
-        # No aplicar ningún filtro de fecha - mostrar todo el historial
-        fecha_inicio = None
-        fecha_fin = None
-        fecha_inicio_str = ''
-        fecha_fin_str = ''
-        periodo_actual = 'historico'
-    else:
-        # Determinar qué período está seleccionado
-        if fecha_inicio and fecha_fin:
-            if fecha_inicio == fecha_fin:
-                # Períodos de un solo día
-                if fecha_inicio == fecha_actual:
-                    periodo_actual = 'hoy'
-                else:
-                    ayer = fecha_actual - timedelta(days=1)
-                    if fecha_inicio == ayer:
-                        periodo_actual = 'ayer'
+    # Determinar período actual
+    periodo_actual = 'historico'
+    if fecha_inicio and fecha_fin:
+        if fecha_inicio == fecha_fin:
+            if fecha_inicio == fecha_actual:
+                periodo_actual = 'hoy'
+        elif fecha_inicio == fecha_actual - timedelta(days=1):
+            periodo_actual = 'ayer'
+        else:
+            weekday_js = (fecha_actual.weekday() + 1) % 7
+            inicio_semana = fecha_actual - timedelta(days=weekday_js)
+            inicio_mes = fecha_actual.replace(day=1)
+            if fecha_actual.month == 1:
+                inicio_mes_anterior = fecha_actual.replace(year=fecha_actual.year-1, month=12, day=1)
+                fin_mes_anterior = fecha_actual.replace(year=fecha_actual.year-1, month=12, day=31)
             else:
-                # Períodos de múltiples días
-                # Calcular inicio de semana (domingo, como en JavaScript)
-                # weekday() devuelve 0=lunes, 1=martes, ..., 6=domingo
-                # Necesitamos convertir a 0=domingo, 1=lunes, ..., 6=sábado
-                weekday_js = (fecha_actual.weekday() + 1) % 7  # Convertir a formato JavaScript
-                inicio_semana = fecha_actual - timedelta(days=weekday_js)
-                # Calcular inicio del mes
-                inicio_mes = fecha_actual.replace(day=1)
-                # Calcular inicio del mes anterior
-                if fecha_actual.month == 1:
-                    inicio_mes_anterior = fecha_actual.replace(year=fecha_actual.year-1, month=12, day=1)
-                else:
-                    inicio_mes_anterior = fecha_actual.replace(month=fecha_actual.month-1, day=1)
-                # Calcular fin del mes anterior (último día del mes anterior)
-                if fecha_actual.month == 1:
-                    # Si estamos en enero, el mes anterior es diciembre del año anterior
-                    fin_mes_anterior = fecha_actual.replace(year=fecha_actual.year-1, month=12, day=31)
-                else:
-                    # El último día del mes anterior es el día 0 del mes actual
-                    fin_mes_anterior = fecha_actual.replace(month=fecha_actual.month, day=1) - timedelta(days=1)
-                # Calcular inicio del año
-                inicio_año = fecha_actual.replace(month=1, day=1)
-                
-                # Verificar cada período
-                if fecha_inicio == inicio_semana and fecha_fin == fecha_actual:
-                    periodo_actual = 'semana'
-                elif fecha_inicio == inicio_mes and fecha_fin == fecha_actual:
-                    periodo_actual = 'mes'
-                elif fecha_inicio == inicio_mes_anterior and fecha_fin == fin_mes_anterior:
-                    periodo_actual = 'mes_anterior'
-                elif fecha_inicio == inicio_año and fecha_fin == fecha_actual:
-                    periodo_actual = 'año'
+                inicio_mes_anterior = fecha_actual.replace(month=fecha_actual.month-1, day=1)
+                fin_mes_anterior = fecha_actual.replace(month=fecha_actual.month, day=1) - timedelta(days=1)
+            inicio_año = fecha_actual.replace(month=1, day=1)
+            
+            if fecha_inicio == inicio_semana and fecha_fin == fecha_actual:
+                periodo_actual = 'semana'
+            elif fecha_inicio == inicio_mes and fecha_fin == fecha_actual:
+                periodo_actual = 'mes'
+            elif fecha_inicio == inicio_mes_anterior and fecha_fin == fin_mes_anterior:
+                periodo_actual = 'mes_anterior'
+            elif fecha_inicio == inicio_año and fecha_fin == fecha_actual:
+                periodo_actual = 'año'
 
     if fecha_inicio and fecha_fin and fecha_inicio > fecha_fin:
         fecha_inicio, fecha_fin = fecha_fin, fecha_inicio
         advertencia_fecha = True
-
-    # Obtener la fecha actual para el resumen del día
-    # fecha_actual = date.today() # Moved up for default date logic
+    else:
+        advertencia_fecha = False
     
-    tz = get_current_timezone()
-    # Si hay filtros de fecha, usarlos; si no, usar hoy por defecto
-    fecha_inicio_str = request.GET.get('fecha_inicio')
-    fecha_fin_str = request.GET.get('fecha_fin')
-    def parse_fecha(fecha_str):
-        try:
-            return datetime.strptime(fecha_str, '%Y-%m-%d').date()
-        except:
-            return None
-    fecha_inicio = parse_fecha(fecha_inicio_str)
-    fecha_fin = parse_fecha(fecha_fin_str)
-    
-    # Filtros robustos - solo aplicar filtros de fecha si se especifican
+    # Filtros para movimientos
     filtro_ventas = {'cantidad__gt': 0, 'venta__eliminado': False}
     filtro_compras = {'compra__eliminado': False}
     
-    # Solo agregar filtros de fecha si se especifican
     if fecha_inicio and fecha_fin:
         dt_inicio = make_aware(datetime.combine(fecha_inicio, datetime.min.time()), tz)
         dt_fin = make_aware(datetime.combine(fecha_fin, datetime.max.time()), tz)
         filtro_ventas.update({'venta__fecha__gte': dt_inicio, 'venta__fecha__lte': dt_fin})
         filtro_compras.update({'compra__fecha__gte': dt_inicio, 'compra__fecha__lte': dt_fin})
-    # Usar estos filtros en todas las queries de ventas y compras del período seleccionado
+    
+    # ========== MÉTRICAS DE INVENTARIO ==========
+    
+    # Valor total del inventario
+    productos_activos = Producto.objects.filter(eliminado=False)
+    valor_total_inventario = sum(
+        p.stock_actual * p.precio_unitario 
+        for p in productos_activos 
+        if p.stock_actual and p.precio_unitario
+    )
+    
+    # Productos con stock bajo (stock_actual <= stock_minimo)
+    productos_stock_bajo = productos_activos.filter(
+        Q(stock_minimo__isnull=False) & 
+        Q(stock_actual__lte=F('stock_minimo')) & 
+        Q(stock_actual__gt=0)
+    ).count()
+    
+    # Productos sin stock
+    productos_sin_stock = productos_activos.filter(
+        Q(stock_actual__isnull=True) | Q(stock_actual__lte=0)
+    ).count()
+    
+    # Total de productos, categorías y proveedores
+    total_productos = productos_activos.count()
+    total_categorias = Categoria.objects.filter(eliminado=False).count()
+    total_proveedores = Proveedore.objects.filter(eliminado=False).count()
+    
+    # Lista de productos con stock bajo (para alertas)
+    productos_stock_bajo_lista = productos_activos.filter(
+        Q(stock_minimo__isnull=False) & 
+        Q(stock_actual__lte=F('stock_minimo')) & 
+        Q(stock_actual__gt=0)
+    ).order_by('stock_actual')[:10]
+    
+    # Lista de productos sin stock
+    productos_sin_stock_lista = productos_activos.filter(
+        Q(stock_actual__isnull=True) | Q(stock_actual__lte=0)
+    )[:10]
+    
+    # ========== ANÁLISIS DE MOVIMIENTO ==========
+    
+    # Totales de compras y ventas
+    totales_ventas = DetalleVenta.objects.filter(**filtro_ventas).aggregate(
+        total_cant=Sum('cantidad'),
+        total_monto=Sum(F('cantidad') * F('precio_unitario'), output_field=FloatField())
+    )
+    
+    totales_compras = DetalleCompra.objects.filter(**filtro_compras).aggregate(
+        total_cant=Sum('cantidad'),
+        total_monto=Sum(F('cantidad') * F('precio_compra'), output_field=FloatField())
+    )
+    
+    # Productos más salidos
     productos_vendidos = (
         DetalleVenta.objects.filter(**filtro_ventas)
-        .values('producto__nombre', 'producto__id_categoria__nombre', 'precio_unitario')
+        .values('producto__nombre', 'producto__id_producto')
         .annotate(
             total_vendido=Sum('cantidad'),
             monto_generado=Sum(F('cantidad') * F('precio_unitario'), output_field=FloatField())
@@ -273,95 +141,54 @@ def estadisticas(request):
         .filter(total_vendido__gt=0)
         .order_by('-total_vendido')[:top]
     )
+    
+    # Productos más ingresados
     productos_comprados = (
         DetalleCompra.objects.filter(**filtro_compras)
-        .values('producto__nombre', 'compra__proveedor__nombre')
+        .values('producto__nombre', 'producto__id_producto')
         .annotate(
             total_comprado=Sum('cantidad'),
             monto_gastado=Sum(F('cantidad') * F('precio_compra'), output_field=FloatField())
         )
         .order_by('-total_comprado')[:top]
     )
-    totales_ventas = DetalleVenta.objects.filter(**filtro_ventas).aggregate(
-        total_cant=Sum('cantidad'),
-        total_monto=Sum(F('cantidad') * F('precio_unitario'), output_field=FloatField())
-    )
-    totales_compras = DetalleCompra.objects.filter(**filtro_compras).aggregate(
-        total_cant=Sum('cantidad'),
-        total_monto=Sum(F('cantidad') * F('precio_compra'), output_field=FloatField())
-    )
-
-    # Totales específicos del día actual para el resumen general
-    # Filtros robustos para el resumen del día (AJAX)
-    dt_hoy_inicio = make_aware(datetime.combine(fecha_actual, datetime.min.time()), tz)
-    dt_hoy_fin = make_aware(datetime.combine(fecha_actual, datetime.max.time()), tz)
-    filtro_ventas_hoy = {
-        'venta__fecha__gte': dt_hoy_inicio,
-        'venta__fecha__lte': dt_hoy_fin,
-        'cantidad__gt': 0,
-        'venta__eliminado': False
-    }
-    filtro_compras_hoy = {
-        'compra__fecha__gte': dt_hoy_inicio,
-        'compra__fecha__lte': dt_hoy_fin,
-        'compra__eliminado': False
-    }
-    # Usar estos filtros en todas las queries del resumen del día (AJAX)
-    totales_ventas_hoy = DetalleVenta.objects.filter(**filtro_ventas_hoy).aggregate(
-        total_cant=Sum('cantidad'),
-        total_monto=Sum(F('cantidad') * F('precio_unitario'), output_field=FloatField())
-    )
-
-    totales_compras_hoy = DetalleCompra.objects.filter(**filtro_compras_hoy).aggregate(
-        total_cant=Sum('cantidad'),
-        total_monto=Sum(F('cantidad') * F('precio_compra'), output_field=FloatField())
-    )
-
-    # Producto más vendido del día actual
-    producto_mas_vendido_hoy = (
-        DetalleVenta.objects.filter(**filtro_ventas_hoy)
-        .values('producto__nombre')
-        .annotate(total_vendido=Sum('cantidad'))
-        .filter(total_vendido__gt=0)  # Filtrar productos con total vendido mayor a 0
-        .order_by('-total_vendido')
-        .first()
+    
+    # Productos sin movimiento (últimos 30 días)
+    fecha_30_dias = fecha_actual - timedelta(days=30)
+    dt_30_dias = make_aware(datetime.combine(fecha_30_dias, datetime.min.time()), tz)
+    
+    productos_con_movimiento = set(
+        DetalleVenta.objects.filter(
+            venta__fecha__gte=dt_30_dias,
+            venta__eliminado=False,
+            cantidad__gt=0
+        ).values_list('producto_id', flat=True)
+    ) | set(
+        DetalleCompra.objects.filter(
+            compra__fecha__gte=dt_30_dias,
+            compra__eliminado=False
+        ).values_list('producto_id', flat=True)
     )
     
-    # Si no hay producto más vendido hoy, mostrar el del historial
-    if not producto_mas_vendido_hoy:
-        producto_mas_vendido_hoy = (
-            DetalleVenta.objects.filter(
-                cantidad__gt=0,
-                venta__eliminado=False
-            )
-            .values('producto__nombre')
-            .annotate(total_vendido=Sum('cantidad'))
-            .filter(total_vendido__gt=0)
-            .order_by('-total_vendido')
-            .first()
-        )
-        if producto_mas_vendido_hoy:
-            producto_mas_vendido_hoy['es_historico'] = True
-
-    # Producto más comprado del día actual
-    producto_mas_comprado_hoy = (
-        DetalleCompra.objects.filter(**filtro_compras_hoy)
-        .values('producto__nombre')
-        .annotate(total_comprado=Sum('cantidad'))
-        .order_by('-total_comprado')
-        .first()
+    productos_sin_movimiento = productos_activos.exclude(
+        id_producto__in=productos_con_movimiento
+    )[:10]
+    
+    # ========== ANÁLISIS FINANCIERO ==========
+    
+    # Gasto por proveedor
+    compras_por_proveedor = (
+        DetalleCompra.objects.filter(**filtro_compras)
+        .values('compra__proveedor__nombre')
+        .annotate(
+        total_cant=Sum('cantidad'),
+        total_monto=Sum(F('cantidad') * F('precio_compra'), output_field=FloatField())
     )
-
-    # Producto con mayor gasto del día actual
-    mayor_gasto_hoy = (
-        DetalleCompra.objects.filter(**filtro_compras_hoy)
-        .values('producto__nombre')
-        .annotate(monto_gastado=Sum(F('cantidad') * F('precio_compra'), output_field=FloatField()))
-        .order_by('-monto_gastado')
-        .first()
+        .order_by('-total_monto')[:top]
     )
-
-    # Categorías más vendidas
+    
+    # ========== ANÁLISIS POR CATEGORÍAS ==========
+    
     categorias_vendidas = (
         DetalleVenta.objects.filter(**filtro_ventas)
         .values('producto__id_categoria__nombre')
@@ -369,11 +196,10 @@ def estadisticas(request):
             total_vendido=Sum('cantidad'),
             monto_generado=Sum(F('cantidad') * F('precio_unitario'), output_field=FloatField())
         )
-        .filter(total_vendido__gt=0)  # Filtrar categorías con total vendido mayor a 0
-        .order_by('-total_vendido')
+        .filter(total_vendido__gt=0)
+        .order_by('-total_vendido')[:top]
     )
 
-    # Categorías más compradas
     categorias_compradas = (
         DetalleCompra.objects.filter(**filtro_compras)
         .values('producto__id_categoria__nombre')
@@ -381,8 +207,10 @@ def estadisticas(request):
             total_comprado=Sum('cantidad'),
             monto_gastado=Sum(F('cantidad') * F('precio_compra'), output_field=FloatField())
         )
-        .order_by('-total_comprado')
+        .order_by('-total_comprado')[:top]
     )
+    
+    # ========== TENDENCIAS TEMPORALES ==========
 
     # Ventas por día
     ventas_por_dia = (
@@ -392,7 +220,7 @@ def estadisticas(request):
             total_cant=Sum('cantidad'),
             total_monto=Sum(F('cantidad') * F('precio_unitario'), output_field=FloatField())
         )
-        .filter(total_cant__gt=0)  # Filtrar días con total vendido mayor a 0
+        .filter(total_cant__gt=0)
         .order_by('venta__fecha__date')
     )
 
@@ -407,73 +235,73 @@ def estadisticas(request):
         .order_by('compra__fecha__date')
     )
 
-    # Producto más vendido y menos vendido del período seleccionado
-    producto_mas_vendido = None
-    producto_menos_vendido = None
-    if productos_vendidos:
-        producto_mas_vendido = max(productos_vendidos, key=lambda x: x['total_vendido'])
-        producto_menos_vendido = min(productos_vendidos, key=lambda x: x['total_vendido'])
-
-    # Producto más comprado, menos comprado, mayor gasto y menor gasto del período seleccionado
-    producto_mas_comprado = None
-    producto_menos_comprado = None
-    mayor_gasto = None
-    menor_gasto = None
-    if productos_comprados:
-        producto_mas_comprado = max(productos_comprados, key=lambda x: x['total_comprado'])
-        producto_menos_comprado = min(productos_comprados, key=lambda x: x['total_comprado'])
-        mayor_gasto = max(productos_comprados, key=lambda x: x['monto_gastado'])
-        menor_gasto = min(productos_comprados, key=lambda x: x['monto_gastado'])
-
-    # Redondear precios a enteros en productos_vendidos y productos_comprados
+    # ========== TOP PRODUCTOS ==========
+    
+    # Convertir a lista antes de usar .first() y .last() para evitar el error de reverse
+    productos_vendidos_lista = list(productos_vendidos)
+    productos_comprados_lista = list(productos_comprados)
+    
+    producto_mas_vendido = productos_vendidos_lista[0] if productos_vendidos_lista else None
+    producto_menos_vendido = productos_vendidos_lista[-1] if productos_vendidos_lista else None
+    
+    producto_mas_comprado = productos_comprados_lista[0] if productos_comprados_lista else None
+    producto_menos_comprado = productos_comprados_lista[-1] if productos_comprados_lista else None
+    
+    # Redondear precios
     def redondear_precios(lista, campos):
         for item in lista:
             for campo in campos:
                 if campo in item and item[campo] is not None:
                     item[campo] = int(round(item[campo]))
         return lista
-    productos_vendidos = redondear_precios(list(productos_vendidos), ['precio_unitario', 'monto_generado'])
-    productos_comprados = redondear_precios(list(productos_comprados), ['monto_gastado'])
-
-    compras_por_proveedor = (
-        DetalleCompra.objects.filter(**filtro_compras)
-        .values('compra__proveedor__nombre')
-        .annotate(
-            total_cant=Sum('cantidad'),
-            total_monto=Sum(F('cantidad') * F('precio_compra'), output_field=FloatField())
-        )
-        .order_by('-total_monto')
-    )
+    
+    productos_vendidos = redondear_precios(productos_vendidos_lista, ['monto_generado'])
+    productos_comprados = redondear_precios(productos_comprados_lista, ['monto_gastado'])
+    compras_por_proveedor = redondear_precios(list(compras_por_proveedor), ['total_monto'])
+    categorias_vendidas = redondear_precios(list(categorias_vendidas), ['monto_generado'])
+    categorias_compradas = redondear_precios(list(categorias_compradas), ['monto_gastado'])
 
     context = {
-        'productos_vendidos': productos_vendidos,
-        'productos_comprados': productos_comprados,
-        'compras_por_proveedor': compras_por_proveedor,
+        # Métricas de inventario
+        'valor_total_inventario': int(valor_total_inventario),
+        'productos_stock_bajo': productos_stock_bajo,
+        'productos_sin_stock': productos_sin_stock,
+        'total_productos': total_productos,
+        'total_categorias': total_categorias,
+        'total_proveedores': total_proveedores,
+        'productos_stock_bajo_lista': productos_stock_bajo_lista,
+        'productos_sin_stock_lista': productos_sin_stock_lista,
+        'productos_sin_movimiento': productos_sin_movimiento,
+        
+        # Análisis de movimiento
         'totales_ventas': totales_ventas,
         'totales_compras': totales_compras,
-        'totales_ventas_hoy': totales_ventas_hoy,
-        'totales_compras_hoy': totales_compras_hoy,
-        'producto_mas_vendido_hoy': producto_mas_vendido_hoy,
-        'producto_mas_comprado_hoy': producto_mas_comprado_hoy,
-        'mayor_gasto_hoy': mayor_gasto_hoy,
-        'categorias_vendidas': categorias_vendidas,
-        'categorias_compradas': categorias_compradas,
-        'ventas_por_dia': ventas_por_dia,
-        'compras_por_dia': compras_por_dia,
-        'fecha_inicio': fecha_inicio_str,
-        'fecha_fin': fecha_fin_str,
-        'top': top,
-        'advertencia_fecha': advertencia_fecha,
-        'nombre_usuario': nombre_usuario,
+        'productos_vendidos': productos_vendidos,
+        'productos_comprados': productos_comprados,
         'producto_mas_vendido': producto_mas_vendido,
         'producto_menos_vendido': producto_menos_vendido,
         'producto_mas_comprado': producto_mas_comprado,
         'producto_menos_comprado': producto_menos_comprado,
-        'mayor_gasto': mayor_gasto,
-        'menor_gasto': menor_gasto,
-        'fecha_actual': fecha_actual.strftime('%Y-%m-%d'),
+        
+        # Análisis financiero
+        'compras_por_proveedor': compras_por_proveedor,
+        
+        # Análisis por categorías
+        'categorias_vendidas': categorias_vendidas,
+        'categorias_compradas': categorias_compradas,
+        
+        # Tendencias temporales
+        'ventas_por_dia': list(ventas_por_dia),
+        'compras_por_dia': list(compras_por_dia),
+        
+        # Filtros
+        'fecha_inicio': fecha_inicio_str or '',
+        'fecha_fin': fecha_fin_str or '',
+        'top': top,
+        'advertencia_fecha': advertencia_fecha,
+        'nombre_usuario': nombre_usuario,
         'periodo_actual': periodo_actual,
-        'debug_periodo': periodo_actual  # Para debug
+        'fecha_actual': fecha_actual.strftime('%Y-%m-%d'),
     }
 
     return render(request, 'estadistica/estadisticas.html', context)

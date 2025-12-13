@@ -37,19 +37,37 @@ document.addEventListener('DOMContentLoaded', function() {
       card.style.background = 'var(--card-bg)';
       card.style.borderRadius = '12px';
       card.style.border = '1px solid var(--border-color)';
-      card.style.boxShadow = 'var(--card-shadow)';
+      // Solo aplicar sombra por defecto si NO tiene clase shadow-*
+      if (!card.classList.contains('shadow-lg') && 
+          !card.classList.contains('shadow-sm') && 
+          !card.classList.contains('shadow') && 
+          !card.classList.contains('shadow-none')) {
+        card.style.boxShadow = 'var(--card-shadow)';
+      }
       card.style.transition = 'transform var(--transition-speed) ease, box-shadow var(--transition-speed) ease, background-color var(--transition-speed), border-color var(--transition-speed)';
       card.style.marginBottom = '1rem';
       
       // Mejorar animaciones
       card.addEventListener('mouseenter', function() {
         this.style.transform = 'translateY(-2px)';
-        this.style.boxShadow = '0 6px 12px -2px rgb(0 0 0 / 0.15)';
+        // Solo cambiar sombra si NO tiene shadow-lg
+        if (!this.classList.contains('shadow-lg')) {
+          this.style.boxShadow = '0 6px 12px -2px rgb(0 0 0 / 0.15)';
+        } else {
+          this.style.boxShadow = '0 1.25rem 3.5rem rgba(0, 0, 0, 0.2)';
+        }
       });
       
       card.addEventListener('mouseleave', function() {
         this.style.transform = 'translateY(0)';
-        this.style.boxShadow = 'var(--card-shadow)';
+        // Restaurar sombra según la clase
+        if (this.classList.contains('shadow-lg')) {
+          this.style.boxShadow = '0 1rem 3rem rgba(0, 0, 0, 0.175)';
+        } else if (!this.classList.contains('shadow-sm') && 
+                   !this.classList.contains('shadow') && 
+                   !this.classList.contains('shadow-none')) {
+          this.style.boxShadow = 'var(--card-shadow)';
+        }
       });
       
       // Mejorar headers de cards

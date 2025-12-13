@@ -39,7 +39,8 @@ class ProductoManager(models.Manager):
 
 class Producto(models.Model):
     id_producto = models.AutoField(primary_key=True)
-    id_categoria = models.ForeignKey(Categoria, on_delete=models.SET_NULL, null=True, blank=True)
+    id_categoria = models.ForeignKey(Categoria, on_delete=models.SET_NULL, null=True, blank=True, related_name='productos_principal')
+    categorias = models.ManyToManyField(Categoria, related_name='productos', blank=True)
     nombre = models.CharField(max_length=100)
     marca = models.CharField(max_length=100)
     descripcion = models.TextField(blank=True)  
@@ -72,6 +73,35 @@ class Producto(models.Model):
         self.eliminado = False
         self.fecha_eliminacion = None
         self.save()
+    
+    def get_estado_stock(self):
+        """
+        Calcula el estado del stock basado en stock_actual y stock_minimo.
+        Retorna: 'en_stock', 'poco_stock', o 'sin_stock'
+        """
+        if self.stock_actual is None or self.stock_actual <= 0:
+            return 'sin_stock'
+        
+        if self.stock_minimo is None:
+            # Si no hay stock mínimo definido, considerar como en stock si hay stock
+            return 'en_stock'
+        
+        if self.stock_actual > self.stock_minimo:
+            return 'en_stock'
+        else:
+            return 'poco_stock'
+    
+    def get_estado_stock_display(self):
+        """
+        Retorna el texto legible del estado del stock.
+        """
+        estado = self.get_estado_stock()
+        estados = {
+            'en_stock': 'En stock',
+            'poco_stock': 'Poco stock',
+            'sin_stock': 'Sin stock'
+        }
+        return estados.get(estado, 'Sin stock')
 
 # ---------------------- MODELOS DE VENTAS Y DETALLES ----------------------
 
@@ -82,7 +112,7 @@ class VentaManager(models.Manager):
 class Venta(models.Model):
     id_venta = models.AutoField(primary_key=True)
     numero_venta = models.IntegerField(unique=True, null=True, blank=True, help_text="Número consecutivo de venta para mostrar al usuario")
-    fecha = models.DateTimeField(auto_now_add=True)
+    fecha = models.DateTimeField(auto_now_add=True, help_text="Fecha de venta")
     fecha_modificacion = models.DateTimeField(null=True, blank=True)
     observaciones = models.TextField(blank=True, null=True)
     total_venta = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -91,12 +121,13 @@ class Venta(models.Model):
         choices=[
             ('COMPLETADA', 'Completada'),
             ('REEMBOLSADA', 'Reembolsada'),
-            ('PARCIALMENTE_REEMBOLSADA', 'Parcialmente Reembolsada'),
-            ('ANULADA', 'Anulada')
+            ('PARCIALMENTE_REEMBOLSADA', 'Parcialmente Reembolsada')
         ],
         default='COMPLETADA'
     )
     usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, blank=True)
+    fecha_entrega = models.DateTimeField(null=True, blank=True)
+    usuario_confirmo_entrega = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, blank=True, related_name='ventas_confirmadas')
     eliminado = models.BooleanField(default=False)
     fecha_eliminacion = models.DateTimeField(null=True, blank=True)
 
@@ -115,22 +146,39 @@ class Venta(models.Model):
         self.save()
 
     def actualizar_estado(self):
-        reembolsos = self.reembolsos.all()
-        if not reembolsos.exists():
+        # Obtener todos los detalles de la venta
+        detalles = self.detalles.all()
+        if not detalles.exists():
             self.estado = 'COMPLETADA'
+            self.save()
+            return
+        
+        # Contar detalles por estado
+        total_detalles = detalles.count()
+        detalles_reembolsados = 0
+        detalles_parcialmente_reembolsados = 0
+        detalles_activos = 0
+        
+        for detalle in detalles:
+            detalle.actualizar_estado()
+            if detalle.estado == 'REEMBOLSADO':
+                detalles_reembolsados += 1
+            elif detalle.estado == 'PARCIALMENTE_REEMBOLSADO':
+                detalles_parcialmente_reembolsados += 1
+            elif detalle.estado == 'ACTIVO':
+                detalles_activos += 1
+        
+        # Determinar el estado de la venta
+        if detalles_reembolsados == total_detalles:
+            # Todos los detalles están completamente reembolsados
+            self.estado = 'REEMBOLSADA'
+        elif detalles_reembolsados > 0 or detalles_parcialmente_reembolsados > 0:
+            # Hay al menos un reembolso parcial o total
+            self.estado = 'PARCIALMENTE_REEMBOLSADA'
         else:
-            # Verificar si TODAS las cantidades de la venta son 0
-            detalles_venta = self.detalles.all()
-            todas_cantidades_cero = all(detalle.cantidad == 0 for detalle in detalles_venta)
-            
-            # Solo es REEMBOLSADA si TODAS las cantidades son 0
-            if todas_cantidades_cero:
-                self.estado = 'REEMBOLSADA'
-            # Si hay reembolsos pero alguna cantidad no es 0
-            elif any(reembolso.detalles.exists() for reembolso in reembolsos):
-                self.estado = 'PARCIALMENTE_REEMBOLSADA'
-            else:
-                self.estado = 'COMPLETADA'
+            # No hay reembolsos, venta completada
+            self.estado = 'COMPLETADA'
+        
         self.save()
     
     def asignar_numero_venta(self):
@@ -302,15 +350,15 @@ class ReembolsoDetalle(models.Model):
 # ---------------------- MODELOS DE CONFIGURACIÓN ----------------------
 
 class ConfiguracionBoleta(models.Model):
-    nombre = models.CharField(max_length=100, default="Ferretería El Ingeniero")
-    direccion = models.CharField(max_length=200, default="Av. Principal 123, Ciudad")
-    fono = models.CharField(max_length=50, default="Fono: +56 9 1234 5678")
-    rut = models.CharField(max_length=20, default="RUT: 12.345.678-9")
+    nombre = models.CharField(max_length=100, blank=True, default="")
+    direccion = models.CharField(max_length=200, blank=True, default="")
+    fono = models.CharField(max_length=50, blank=True, default="")
+    rut = models.CharField(max_length=100, blank=True, default="")
     logo = models.ImageField(upload_to='boleta_logos/', null=True, blank=True)
     fecha_modificacion = models.DateTimeField(auto_now=True)
     correo = models.CharField(max_length=100, blank=True, default="")
     sitio_web = models.CharField(max_length=100, blank=True, default="")
-    mensaje_pie = models.CharField(max_length=200, blank=True, default="¡Gracias por su compra!")
+    mensaje_pie = models.CharField(max_length=200, blank=True, default="")
 
     def __str__(self):
         return f"Configuración Boleta ({self.nombre})"
@@ -376,6 +424,8 @@ class Proveedore(models.Model):
         self.save()
 
 
+
+
 class ProductoProveedore(models.Model):
     id_proveedor = models.ForeignKey(Proveedore, on_delete=models.CASCADE)
     id_producto = models.ForeignKey(Producto, on_delete=models.CASCADE)
@@ -410,7 +460,8 @@ class Compra(models.Model):
         ],
         default='PENDIENTE'
     )
-    usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, blank=True)
+    usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, blank=True, related_name='compras_realizadas')
+    usuario_confirmo_entrega = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, blank=True, related_name='compras_confirmadas')
     eliminado = models.BooleanField(default=False)
     fecha_eliminacion = models.DateTimeField(null=True, blank=True)
 

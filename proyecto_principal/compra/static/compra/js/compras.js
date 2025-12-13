@@ -1,4 +1,8 @@
-console.log('Compras.js limpio cargado');
+
+// Flag para evitar búsquedas automáticas después de seleccionar proveedor/producto
+let bloqueoBusquedaAutomatica = false;
+// Flag adicional para prevenir que el evento input se procese cuando se selecciona desde opciones
+let seleccionandoDesdeOpciones = false;
 
 // Función para mostrar notificaciones push modernas
 function mostrarMensajeEnPagina(mensaje, tipo) {
@@ -60,73 +64,7 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
     return;
   }
 
-  // --- DISEÑO MODERNO FLOTANTE PARA OTROS MENSAJES ---
-  let notificationContainer = document.getElementById('notification-container');
-  if (!notificationContainer) {
-    notificationContainer = document.createElement('div');
-    notificationContainer.id = 'notification-container';
-    notificationContainer.style.cssText = `
-      position: fixed;
-      top: 24px;
-      right: 24px;
-      left: auto;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      pointer-events: none;
-    `;
-    document.body.appendChild(notificationContainer);
-  }
-  // Crear la notificación flotante
-  const notification = document.createElement('div');
-  notification.className = 'notification';
-  notification.style.cssText = `
-    background: ${tipo === 'danger' ? '#dc3545' : tipo === 'success' ? '#198754' : tipo === 'warning' ? '#ffc107' : '#0d6efd'};
-    color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    margin-bottom: 10px;
-    position: relative;
-    overflow: hidden;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
-    min-width: 350px;
-    max-width: 600px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    pointer-events: auto;
-  `;
-  // Icono
-  let icon = 'bi-info-circle';
-  if (tipo === 'success') icon = 'bi-check-circle';
-  else if (tipo === 'danger') icon = 'bi-x-circle';
-  else if (tipo === 'warning') icon = 'bi-exclamation-triangle';
-  notification.innerHTML = `
-    <i class="bi ${icon}" style="font-size: 1.2em;"></i>
-    <span style="flex:1;">${mensaje}</span>
-    <button type="button" class="btn-close" aria-label="Cerrar" style="pointer-events:auto;"></button>
-  `;
-  notification.querySelector('.btn-close').onclick = function() {
-    notification.classList.remove('show');
-    setTimeout(() => {
-      if (notification.parentNode) notification.parentNode.removeChild(notification);
-    }, 200);
-  };
-  notificationContainer.appendChild(notification);
-  setTimeout(() => {
-    notification.classList.remove('show');
-    setTimeout(() => {
-      if (notification.parentNode) notification.parentNode.removeChild(notification);
-    }, 200);
-  }, 3000);
-}
-
-// Función para mostrar mensaje con botón deshacer
-function mostrarMensajeConDeshacer(mensaje, compraId) {
-  // Crear el contenedor de notificaciones si no existe
+  // --- DISEÑO MINIMALISTA FLOTANTE PARA OTROS MENSAJES ---
   let notificationContainer = document.getElementById('notification-container');
   if (!notificationContainer) {
     notificationContainer = document.createElement('div');
@@ -144,31 +82,142 @@ function mostrarMensajeConDeshacer(mensaje, compraId) {
     document.body.appendChild(notificationContainer);
   }
   
-  // Crear la notificación con botón deshacer
+  // Crear la notificación (diseño minimalista y pequeño)
   const notification = document.createElement('div');
   notification.className = 'notification';
   notification.style.cssText = `
-    background: #dc3545;
-    color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    background: ${tipo === 'danger' ? '#f8d7da' : '#d1e7dd'};
+    color: ${tipo === 'danger' ? '#721c24' : '#0f5132'};
+    padding: 10px 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid ${tipo === 'danger' ? '#f5c2c7' : '#badbcc'};
     transform: translateX(400px);
     transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     position: relative;
     overflow: hidden;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 13px;
   `;
   
-  // Agregar barra de progreso
+  // Agregar barra de progreso (más sutil)
   const progressBar = document.createElement('div');
   progressBar.style.cssText = `
     position: absolute;
     bottom: 0;
     left: 0;
-    height: 3px;
-    background: rgba(255,255,255,0.3);
+    height: 2px;
+    background: ${tipo === 'danger' ? 'rgba(114, 28, 36, 0.2)' : 'rgba(15, 81, 50, 0.2)'};
+    width: 100%;
+    transform: scaleX(1);
+    transform-origin: left;
+    transition: transform 3s linear;
+  `;
+  
+  notification.appendChild(progressBar);
+  
+  // Contenido de la notificación (minimalista)
+  notification.innerHTML += `
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+      <div style="flex: 1;">
+        <div style="font-size: 13px; font-weight: 400; text-align: center; line-height: 1.4;">
+          ${mensaje}
+        </div>
+      </div>
+      <button onclick="this.parentElement.parentElement.remove()" 
+              style="background: none; border: none; color: ${tipo === 'danger' ? '#721c24' : '#0f5132'}; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
+        ×
+      </button>
+    </div>
+  `;
+  
+  // Agregar la notificación al contenedor
+  notificationContainer.appendChild(notification);
+  
+  // Animar entrada
+  setTimeout(() => {
+    notification.style.transform = 'translateX(0)';
+  }, 10);
+  
+  // Animar barra de progreso
+    setTimeout(() => {
+    progressBar.style.transform = 'scaleX(0)';
+  }, 100);
+  
+  // Auto-remover después de 3 segundos
+  setTimeout(() => {
+    if (notification.parentElement) {
+      notification.style.transform = 'translateX(400px)';
+      setTimeout(() => {
+        if (notification.parentElement) {
+          notification.remove();
+        }
+      }, 300);
+    }
+  }, 3000);
+  
+  // Efecto hover (más sutil)
+  notification.addEventListener('mouseenter', () => {
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 12px rgba(0,0,0,0.15)';
+    progressBar.style.transition = 'none';
+  });
+  
+  notification.addEventListener('mouseleave', () => {
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+    progressBar.style.transition = 'transform 3s linear';
+  });
+}
+
+// Función para mostrar mensaje con botón deshacer
+function mostrarMensajeConDeshacer(mensaje, compraId) {
+  // Crear el contenedor de notificaciones si no existe
+  let notificationContainer = document.getElementById('notification-container');
+  if (!notificationContainer) {
+    notificationContainer = document.createElement('div');
+    notificationContainer.id = 'notification-container';
+    notificationContainer.style.cssText = `
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 320px;
+    `;
+    document.body.appendChild(notificationContainer);
+  }
+  
+  // Crear la notificación con botón deshacer (diseño minimalista)
+  const notification = document.createElement('div');
+  notification.className = 'notification';
+  notification.style.cssText = `
+    background: #f8d7da;
+    color: #721c24;
+    padding: 10px 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid #f5c2c7;
+    transform: translateX(400px);
+    transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    position: relative;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 13px;
+  `;
+  
+  // Agregar barra de progreso (más sutil)
+  const progressBar = document.createElement('div');
+  progressBar.style.cssText = `
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: rgba(114, 28, 36, 0.2);
     width: 100%;
     transform: scaleX(1);
     transform-origin: left;
@@ -177,23 +226,23 @@ function mostrarMensajeConDeshacer(mensaje, compraId) {
   
   notification.appendChild(progressBar);
   
-  // Contenido de la notificación con botón deshacer
+  // Contenido de la notificación con botón deshacer (minimalista)
   notification.innerHTML += `
-    <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
       <div style="flex: 1;">
-        <div style="font-size: 16px; font-weight: 600; margin-bottom: 8px; text-align: center;">
+        <div style="font-size: 13px; font-weight: 400; margin-bottom: 6px; text-align: center; line-height: 1.4;">
           ${mensaje}
         </div>
         <div style="text-align: center;">
           <button id="btnDeshacerEliminacion" 
                   onclick="restaurarCompra(${compraId}, this)" 
-                  style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; transition: all 0.2s; font-weight: 500;">
+                  style="background: rgba(114, 28, 36, 0.1); border: 1px solid rgba(114, 28, 36, 0.2); color: #721c24; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; transition: all 0.2s; font-weight: 400;">
             Deshacer
           </button>
         </div>
       </div>
       <button onclick="this.parentElement.parentElement.remove()" 
-              style="background: none; border: none; color: white; font-size: 18px; cursor: pointer; padding: 0; margin-left: 12px; opacity: 0.7; transition: opacity 0.2s;">
+              style="background: none; border: none; color: #721c24; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
         ×
       </button>
     </div>
@@ -224,21 +273,22 @@ function mostrarMensajeConDeshacer(mensaje, compraId) {
     }
   }, 10000);
   
-  // Efecto hover
+  // Efecto hover (más sutil)
   notification.addEventListener('mouseenter', () => {
-    notification.style.transform = 'translateX(0) scale(1.02)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 12px rgba(0,0,0,0.15)';
     progressBar.style.transition = 'none';
   });
   
   notification.addEventListener('mouseleave', () => {
-    notification.style.transform = 'translateX(0) scale(1)';
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
     progressBar.style.transition = 'transform 10s linear';
   });
 }
 
 // Función para restaurar compra
 function restaurarCompra(compraId, button) {
-  console.log('Iniciando restauración de compra:', compraId);
   
   // Deshabilitar botón
   button.disabled = true;
@@ -246,7 +296,7 @@ function restaurarCompra(compraId, button) {
   button.style.opacity = '0.7';
   
   // Enviar petición para restaurar
-  fetch(`/compras/restaurar/${compraId}/`, {
+  fetch(`/compra/restaurar/${compraId}/`, {
     method: 'POST',
     headers: {
       'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
@@ -254,9 +304,6 @@ function restaurarCompra(compraId, button) {
     }
   })
   .then(response => {
-    console.log('Respuesta recibida:', response);
-    console.log('Status:', response.status);
-    console.log('Headers:', response.headers);
     
     // Verificar si la respuesta es JSON
     const contentType = response.headers.get('content-type');
@@ -271,13 +318,15 @@ function restaurarCompra(compraId, button) {
     return response.json();
   })
   .then(data => {
-    console.log('Datos recibidos:', data);
     if (data.success) {
       // Mostrar mensaje de éxito
       mostrarMensajeEnPagina(data.message, 'success');
       
       // Actualizar tabla
       actualizarTablaCompras();
+      
+      // Actualizar el bloque de total
+      actualizarBloqueTotal();
       
       // Remover la notificación de eliminación
       const notification = button.closest('.notification');
@@ -305,6 +354,54 @@ function restaurarCompra(compraId, button) {
   });
 }
 
+// Función para actualizar solo el bloque de total de compras
+function actualizarBloqueTotal() {
+  // Obtener el HTML completo para extraer el bloque de total
+  fetch(window.location.href)
+    .then(response => response.text())
+    .then(fullHtml => {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(fullHtml, 'text/html');
+      
+      // Buscar el bloque de total en el HTML completo
+      const nuevoTotalBlock = doc.querySelector('.card.shadow-lg.border-0.mt-3');
+      if (nuevoTotalBlock && nuevoTotalBlock.querySelector('.bi-cash-stack')) {
+        // Buscar el bloque de total actual en la página
+        const totalBlocks = document.querySelectorAll('.card.shadow-lg.border-0.mt-3');
+        let totalBlockActual = null;
+        for (let block of totalBlocks) {
+          if (block.querySelector('.bi-cash-stack')) {
+            totalBlockActual = block;
+            break;
+          }
+        }
+        
+        // Buscar el card del historial para insertar el bloque de total después
+        const historialCard = document.querySelector('#table-wrapper')?.closest('.card');
+        
+        if (totalBlockActual && historialCard && historialCard.parentElement) {
+          // Si existe, actualizarlo
+          totalBlockActual.outerHTML = nuevoTotalBlock.outerHTML;
+        } else if (!totalBlockActual && historialCard && historialCard.parentElement) {
+          // Si no existe, agregarlo después del card del historial
+          historialCard.parentElement.insertAdjacentHTML('afterend', nuevoTotalBlock.outerHTML);
+        }
+      } else {
+        // Si no hay bloque de total en la respuesta, eliminarlo si existe
+        const totalBlocks = document.querySelectorAll('.card.shadow-lg.border-0.mt-3');
+        for (let block of totalBlocks) {
+          if (block.querySelector('.bi-cash-stack')) {
+            block.remove();
+            break;
+          }
+        }
+      }
+    })
+    .catch(error => {
+      console.error('Error al actualizar bloque de total:', error);
+    });
+}
+
 // Función para actualizar la tabla de compras dinámicamente
 function actualizarTablaCompras(compraEliminadaId = null) {
   // Si se pasa un ID, eliminar solo ese acordeón
@@ -320,39 +417,82 @@ function actualizarTablaCompras(compraEliminadaId = null) {
       if (accordion) {
         accordion.innerHTML = '<div class="alert alert-info mb-0">No hay compras registradas.</div>';
       }
+      // También ocultar el bloque de total si no hay compras
+      const totalBlock = document.querySelector('.card.shadow-lg.border-0.mt-3');
+      if (totalBlock && totalBlock.querySelector('.bi-cash-stack')) {
+        totalBlock.remove();
+      }
+    } else {
+      // Si aún hay compras, actualizar el bloque de total
+      actualizarBloqueTotal();
     }
     return;
   }
   
   // Si no, obtener datos actualizados del servidor
-  fetch(window.location.href)
+  // Primero obtener el partial para el historial
+  fetch(window.location.href, {
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest'
+    }
+  })
     .then(response => response.text())
-    .then(html => {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(html, 'text/html');
-      
-      // Buscar específicamente el card-body del historial de compras (el segundo card-body)
-      const cardBodies = doc.querySelectorAll('.card-body');
-      if (cardBodies.length >= 2) {
-        const nuevaSeccionHistorial = cardBodies[1]; // El segundo card-body es el del historial
-        const seccionHistorialActual = document.querySelectorAll('.card-body')[1]; // El segundo card-body actual
-        
-        if (nuevaSeccionHistorial && seccionHistorialActual) {
-          // Actualizar solo el contenido del card-body del historial, NO el del carrito
-          seccionHistorialActual.innerHTML = nuevaSeccionHistorial.innerHTML;
-        } else {
-          // Si no se encuentra, recargar la página como fallback
-          window.location.reload();
-        }
-      } else {
-        // Si no hay suficientes card-bodies, recargar la página
-        window.location.reload();
+    .then(partialHtml => {
+      // El servidor devuelve directamente el contenido del partial table_content.html
+      // Buscar el contenedor del historial (table-wrapper)
+      const tableWrapper = document.getElementById('table-wrapper');
+      if (tableWrapper) {
+        // Actualizar solo el contenido del historial de compras
+        tableWrapper.innerHTML = partialHtml;
       }
+      
+      // Ahora obtener el HTML completo para actualizar el bloque de total
+      fetch(window.location.href)
+        .then(response => response.text())
+        .then(fullHtml => {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(fullHtml, 'text/html');
+          
+          // Buscar el bloque de total en el HTML completo
+          const nuevoTotalBlock = doc.querySelector('.card.shadow-lg.border-0.mt-3');
+          if (nuevoTotalBlock && nuevoTotalBlock.querySelector('.bi-cash-stack')) {
+            // Buscar el bloque de total actual en la página
+            const totalBlocks = document.querySelectorAll('.card.shadow-lg.border-0.mt-3');
+            let totalBlockActual = null;
+            for (let block of totalBlocks) {
+              if (block.querySelector('.bi-cash-stack')) {
+                totalBlockActual = block;
+                break;
+              }
+            }
+            
+            // Buscar el card del historial para insertar el bloque de total después
+            const historialCard = document.querySelector('#table-wrapper')?.closest('.card');
+            
+            if (totalBlockActual && historialCard && historialCard.parentElement) {
+              // Si existe, actualizarlo
+              totalBlockActual.outerHTML = nuevoTotalBlock.outerHTML;
+            } else if (!totalBlockActual && historialCard && historialCard.parentElement) {
+              // Si no existe, agregarlo después del card del historial
+              historialCard.parentElement.insertAdjacentHTML('afterend', nuevoTotalBlock.outerHTML);
+            }
+          } else {
+            // Si no hay bloque de total en la respuesta, eliminarlo si existe
+            const totalBlocks = document.querySelectorAll('.card.shadow-lg.border-0.mt-3');
+            for (let block of totalBlocks) {
+              if (block.querySelector('.bi-cash-stack')) {
+                block.remove();
+                break;
+              }
+            }
+          }
+        })
+        .catch(error => {
+          console.error('Error al actualizar bloque de total:', error);
+        });
     })
     .catch(error => {
       console.error('Error al actualizar tabla de compras:', error);
-      // Si hay error, recargar la página como fallback
-      window.location.reload();
     });
 }
 
@@ -407,8 +547,30 @@ confirmarEntregaModal.addEventListener('show.bs.modal', function (event) {
   const button = event.relatedTarget;
   const id = button.getAttribute('data-id');
   
+  // Establecer el ID en el campo hidden
   document.getElementById('entrega-id').value = id;
   document.getElementById('entrega-compra-id').textContent = id;
+  
+  // Limpiar el textarea de observaciones al abrir el modal
+  const textareaObservaciones = document.getElementById('observaciones_entrega');
+  if (textareaObservaciones) {
+    textareaObservaciones.value = '';
+  }
+});
+
+  // Limpiar el textarea cuando se cierra el modal
+confirmarEntregaModal.addEventListener('hidden.bs.modal', function () {
+  const textareaObservaciones = document.getElementById('observaciones_entrega');
+  if (textareaObservaciones) {
+    textareaObservaciones.value = '';
+  }
+  // Reinicializar contador cuando se cierra el modal
+  inicializarContadorObservaciones();
+});
+
+// Reinicializar contador cuando se abre el modal de confirmar entrega
+confirmarEntregaModal.addEventListener('shown.bs.modal', function () {
+  inicializarContadorObservaciones();
 });
 
 // Manejar formulario de confirmar entrega con AJAX
@@ -424,7 +586,7 @@ if (confirmarEntregaForm) {
     submitButton.disabled = true;
     submitButton.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Confirmando...';
     
-    fetch(`/compras/confirmar-entrega/${formData.get('id')}/`, {
+    fetch(`/compra/confirmar-entrega/${formData.get('id')}/`, {
       method: 'POST',
       body: formData,
       headers: {
@@ -435,14 +597,23 @@ if (confirmarEntregaForm) {
     .then(response => response.json())
     .then(data => {
       if (data.success) {
+        // Limpiar el textarea de observaciones antes de cerrar el modal
+        const textareaObservaciones = document.getElementById('observaciones_entrega');
+        if (textareaObservaciones) {
+          textareaObservaciones.value = '';
+        }
+        
         // Cerrar el modal
         const modal = bootstrap.Modal.getInstance(document.getElementById('confirmarEntregaModal'));
         modal.hide();
         
         mostrarMensajeEnPagina(data.message, 'success');
         
-        // Actualizar el estado de entrega en la tabla
-        actualizarEstadoEntrega(formData.get('id'));
+        // Esperar a que el modal se cierre completamente antes de actualizar
+        setTimeout(() => {
+          // Actualizar el estado de entrega en la tabla
+          actualizarEstadoEntrega(formData.get('id'));
+        }, 300);
       } else {
         mostrarMensajeEnModal('confirmarEntregaModal', data.message, 'danger');
       }
@@ -482,7 +653,7 @@ deleteCompraModal.addEventListener('show.bs.modal', function (event) {
     document.getElementById('delete-producto').textContent = `#${id}`;
   }
   
-  document.getElementById('deleteCompraForm').action = `/compras/eliminar/${id}/`;
+  document.getElementById('deleteCompraForm').action = `/compra/eliminar/${id}/`;
 });
 
 // Manejar el envío del formulario de eliminación con AJAX
@@ -500,7 +671,7 @@ if (deleteCompraForm) {
     submitButton.disabled = true;
     submitButton.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Eliminando...';
     
-    fetch('/compras/eliminar/' + formData.get('id') + '/', {
+    fetch('/compra/eliminar/' + formData.get('id') + '/', {
       method: 'POST',
       body: formData,
       headers: {
@@ -523,6 +694,9 @@ if (deleteCompraForm) {
           
           // Eliminar acordeón de la compra eliminada
           actualizarTablaCompras(data.compra_id);
+          
+          // Actualizar el bloque de total
+          actualizarBloqueTotal();
         } else {
           // Error
           mostrarMensajeEnPagina(data.message || 'Error al eliminar la compra', 'danger');
@@ -541,7 +715,6 @@ if (deleteCompraForm) {
     return false;
   });
 } else {
-  console.log('Formulario de eliminación NO encontrado');
 }
 
 // El formulario de finalizar compra ahora se maneja en inicializarEventListenersCarrito()
@@ -567,14 +740,32 @@ if (deleteCompraForm) {
   }
 
   function closeProveedorSuggestions() {
-    proveedorSuggestions.innerHTML = '';
-    proveedorSuggestions.style.display = 'none';
+    if (proveedorSuggestions) {
+      proveedorSuggestions.innerHTML = '';
+      proveedorSuggestions.style.display = 'none';
+      proveedorSuggestions.style.visibility = 'hidden';
+      proveedorSuggestions.style.opacity = '0';
+      proveedorSuggestions.style.boxShadow = 'none';
+      proveedorSuggestions.style.border = 'none';
+      proveedorSuggestions.style.marginTop = '0';
+      proveedorSuggestions.style.height = '0';
+      proveedorSuggestions.style.overflow = 'hidden';
+    }
     currentFocus = -1;
   }
 
   function closeProductoSuggestions() {
-    productoSuggestions.innerHTML = '';
-    productoSuggestions.style.display = 'none';
+    if (productoSuggestions) {
+      productoSuggestions.innerHTML = '';
+      productoSuggestions.style.display = 'none';
+      productoSuggestions.style.visibility = 'hidden';
+      productoSuggestions.style.opacity = '0';
+      productoSuggestions.style.boxShadow = 'none';
+      productoSuggestions.style.border = 'none';
+      productoSuggestions.style.marginTop = '0';
+      productoSuggestions.style.height = '0';
+      productoSuggestions.style.overflow = 'hidden';
+    }
     currentFocus = -1;
   }
 
@@ -608,7 +799,7 @@ if (deleteCompraForm) {
     }
     // Mantener la posición absoluta si ya estaba configurada
     proveedorSuggestions.style.position = 'absolute';
-    proveedorSuggestions.style.zIndex = 1000;
+    proveedorSuggestions.style.zIndex = '1060';
     limitedItems.forEach((item, idx) => {
       const div = document.createElement('button');
       div.type = 'button';
@@ -634,12 +825,20 @@ if (deleteCompraForm) {
         } else {
           // Si no hay producto, habilitar búsqueda de productos para este proveedor
           productoInput.disabled = false;
-          productoInput.focus();
+          // No hacer focus automático, las opciones aparecerán cuando el usuario interactúe
         }
       };
       proveedorSuggestions.appendChild(div);
     });
     proveedorSuggestions.style.display = 'block';
+    proveedorSuggestions.style.visibility = 'visible';
+    proveedorSuggestions.style.opacity = '1';
+    proveedorSuggestions.style.marginTop = '2px';
+    proveedorSuggestions.style.height = 'auto';
+    proveedorSuggestions.style.overflow = 'auto';
+    // Eliminar estilos inline para que se apliquen los estilos CSS del template
+    proveedorSuggestions.style.removeProperty('box-shadow');
+    proveedorSuggestions.style.removeProperty('border');
   }
 
   function renderProductoSuggestions(items) {
@@ -664,7 +863,10 @@ if (deleteCompraForm) {
           <span class="badge bg-primary rounded-pill">$${item.precio_venta}</span>
         </div>
       `;
-      div.onclick = function() {
+      div.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
         productoInput.value = item.nombre;
         productoHidden.value = item.id;
         closeProductoSuggestions();
@@ -676,12 +878,21 @@ if (deleteCompraForm) {
         } else {
           // Si no hay proveedor, habilitar búsqueda de proveedores para este producto
           proveedorInput.disabled = false;
-          proveedorInput.focus();
+          // No hacer focus automático, las opciones aparecerán cuando el usuario interactúe
         }
       };
       productoSuggestions.appendChild(div);
     });
     productoSuggestions.style.display = 'block';
+    productoSuggestions.style.visibility = 'visible';
+    productoSuggestions.style.opacity = '1';
+    productoSuggestions.style.marginTop = '2px';
+    productoSuggestions.style.height = 'auto';
+    productoSuggestions.style.overflow = 'auto';
+    productoSuggestions.style.zIndex = '1050';
+    // Eliminar estilos inline para que se apliquen los estilos CSS del template
+    productoSuggestions.style.removeProperty('box-shadow');
+    productoSuggestions.style.removeProperty('border');
   }
 
   function fetchProveedores() {
@@ -691,8 +902,8 @@ if (deleteCompraForm) {
     // Mostrar todos los proveedores si no hay texto de búsqueda
     if (q.length === 0) {
       const url = productoId ? 
-        `/compras/autocomplete_proveedores/?q=${encodeURIComponent('')}&producto=${productoId}` :
-        `/compras/autocomplete_proveedores/?q=${encodeURIComponent('')}`;
+        `/compra/autocomplete_proveedores/?q=${encodeURIComponent('')}&producto=${productoId}` :
+        `/compra/autocomplete_proveedores/?q=${encodeURIComponent('')}`;
       
       fetch(url)
         .then(res => res.json())
@@ -706,8 +917,8 @@ if (deleteCompraForm) {
 
     // Si hay un producto seleccionado, buscar solo proveedores de ese producto
     const url = productoId ? 
-      `/compras/autocomplete_proveedores/?q=${encodeURIComponent(q)}&producto=${productoId}` :
-      `/compras/autocomplete_proveedores/?q=${encodeURIComponent(q)}`;
+      `/compra/autocomplete_proveedores/?q=${encodeURIComponent(q)}&producto=${productoId}` :
+      `/compra/autocomplete_proveedores/?q=${encodeURIComponent(q)}`;
 
     fetch(url)
       .then(res => res.json())
@@ -730,8 +941,8 @@ if (deleteCompraForm) {
     // Mostrar todos los productos si no hay texto de búsqueda
     if (q.length === 0) {
       const url = proveedorId ? 
-        `/compras/autocomplete_productos/?q=${encodeURIComponent('')}&proveedor=${proveedorId}` :
-        `/compras/autocomplete_productos/?q=${encodeURIComponent('')}`;
+        `/compra/autocomplete_productos/?q=${encodeURIComponent('')}&proveedor=${proveedorId}` :
+        `/compra/autocomplete_productos/?q=${encodeURIComponent('')}`;
       
       fetch(url)
         .then(res => res.json())
@@ -748,8 +959,8 @@ if (deleteCompraForm) {
 
     // Si hay un proveedor seleccionado, buscar solo productos de ese proveedor
     const url = proveedorId ? 
-      `/compras/autocomplete_productos/?q=${encodeURIComponent(q)}&proveedor=${proveedorId}` :
-      `/compras/autocomplete_productos/?q=${encodeURIComponent(q)}`;
+      `/compra/autocomplete_productos/?q=${encodeURIComponent(q)}&proveedor=${proveedorId}` :
+      `/compra/autocomplete_productos/?q=${encodeURIComponent(q)}`;
 
     fetch(url)
       .then(res => res.json())
@@ -775,7 +986,7 @@ if (deleteCompraForm) {
     if (!productoId || !proveedorId) return;
     
     // Verificar que el producto y proveedor sean compatibles
-    fetch(`/compras/verificar_compatibilidad/?producto=${productoId}&proveedor=${proveedorId}`)
+    fetch(`/compra/verificar_compatibilidad/?producto=${productoId}&proveedor=${proveedorId}`)
       .then(res => res.json())
       .then(data => {
         if (!data.compatible) {
@@ -796,7 +1007,21 @@ if (deleteCompraForm) {
 
   // Event listeners para proveedores
   proveedorInput.addEventListener('input', fetchProveedores);
-  proveedorInput.addEventListener('focus', fetchProveedores);
+  // Solo mostrar opciones cuando el usuario hace clic explícitamente, no en focus automático
+  proveedorInput.addEventListener('click', function(e) {
+    e.stopPropagation();
+    // Siempre mostrar opciones al hacer clic, incluso si está vacío
+    fetchProveedores();
+  });
+  
+  // También mostrar opciones al hacer focus
+  proveedorInput.addEventListener('focus', function(e) {
+    e.stopPropagation();
+    // Mostrar opciones al hacer focus si está vacío
+    if (proveedorInput.value.trim().length === 0) {
+      fetchProveedores();
+    }
+  });
 
   proveedorInput.addEventListener('keydown', function(e) {
     const items = proveedorSuggestions.querySelectorAll('.list-group-item');
@@ -826,10 +1051,29 @@ if (deleteCompraForm) {
   });
 
   // Event listeners para productos
-  productoInput.addEventListener('input', fetchProductos);
-  // Mostrar sugerencias al enfocar el input
-  productoInput.addEventListener('focus', function() {
+  productoInput.addEventListener('input', function() {
+    // Si el usuario está escribiendo, limpiar la selección anterior
+    if (productoInput.value.trim() !== productoHidden.value) {
+      productoHidden.value = '';
+    }
     fetchProductos();
+  });
+  
+  // Mostrar opciones al hacer clic solo si no hay producto seleccionado
+  productoInput.addEventListener('click', function(e) {
+    e.stopPropagation();
+    // Solo mostrar opciones si no hay producto seleccionado
+    if (!productoHidden.value) {
+      setTimeout(() => {
+        fetchProductos();
+      }, 10);
+    }
+  });
+  
+  // No mostrar opciones automáticamente al hacer focus
+  productoInput.addEventListener('focus', function(e) {
+    e.stopPropagation();
+    // No hacer nada automáticamente
   });
 
   productoInput.addEventListener('keydown', function(e) {
@@ -859,13 +1103,17 @@ if (deleteCompraForm) {
     }
   });
 
-  // Cerrar sugerencias al hacer clic fuera
+  // Cerrar sugerencias al hacer clic fuera (igual que en proveedor-producto)
   document.addEventListener('click', function(e) {
-    if (!proveedorInput.contains(e.target) && !proveedorSuggestions.contains(e.target)) {
-      closeProveedorSuggestions();
+    if (productoInput && productoSuggestions) {
+      if (!productoInput.contains(e.target) && !productoSuggestions.contains(e.target)) {
+        closeProductoSuggestions();
+      }
     }
-    if (!productoInput.contains(e.target) && !productoSuggestions.contains(e.target)) {
-      closeProductoSuggestions();
+    if (proveedorInput && proveedorSuggestions) {
+      if (!proveedorInput.contains(e.target) && !proveedorSuggestions.contains(e.target)) {
+        closeProveedorSuggestions();
+      }
     }
   });
 
@@ -913,30 +1161,109 @@ if (deleteCompraForm) {
     // Verificar si hay un proveedor ya seleccionado (input readonly)
     const proveedorReadonly = document.querySelector('#addManualModal input[readonly]');
     const proveedorHidden = document.getElementById('proveedor_id_hidden');
+    const proveedorInput = document.getElementById('proveedor_autocomplete');
+    const proveedorSuggestions = document.getElementById('proveedor_suggestions');
+    const cantidadInput = document.getElementById('cantidad');
+    const errorMsg = document.getElementById('addManualErrorMsg');
     
-    if (proveedorReadonly && proveedorHidden.value) {
-      // Si hay un proveedor ya seleccionado, habilitar el input de producto
-      productoInput.disabled = false;
-      productoInput.focus();
-      // Disparar el evento focus para activar la búsqueda inicial
-      setTimeout(() => {
-        productoInput.dispatchEvent(new Event('focus'));
-      }, 100);
-    } else {
-      // Si no hay proveedor seleccionado, limpiar campos y habilitar ambos inputs
-      proveedorInput.value = '';
-      proveedorHidden.value = '';
+    if (proveedorReadonly && proveedorHidden && proveedorHidden.value) {
+      // Si hay un proveedor ya seleccionado, solo limpiar producto y cantidad
       productoInput.value = '';
       productoHidden.value = '';
-      proveedorInput.disabled = false;
+      if (cantidadInput) cantidadInput.value = '';
+      productoInput.disabled = false;
+    } else {
+      // Si no hay proveedor seleccionado, limpiar todos los campos
+      if (proveedorInput) proveedorInput.value = '';
+      if (proveedorHidden) proveedorHidden.value = '';
+      productoInput.value = '';
+      productoHidden.value = '';
+      if (proveedorInput) proveedorInput.disabled = false;
       productoInput.disabled = false;
     }
     
+    // Limpiar sugerencias
     closeProveedorSuggestions();
     closeProductoSuggestions();
-    // Restablecer cantidad a 1
-    const cantidadInput = document.getElementById('cantidad');
-    if (cantidadInput) cantidadInput.value = 1;
+    
+    // Limpiar contenedores de sugerencias completamente
+    if (proveedorSuggestions) {
+      proveedorSuggestions.innerHTML = '';
+      proveedorSuggestions.style.display = 'none';
+      proveedorSuggestions.style.visibility = 'hidden';
+      proveedorSuggestions.style.opacity = '0';
+      proveedorSuggestions.style.boxShadow = 'none';
+      proveedorSuggestions.style.border = 'none';
+      proveedorSuggestions.style.marginTop = '0';
+      proveedorSuggestions.style.height = '0';
+      proveedorSuggestions.style.overflow = 'hidden';
+    }
+    const autocompleteSuggestions = document.getElementById('autocomplete_suggestions');
+    if (autocompleteSuggestions) {
+      autocompleteSuggestions.innerHTML = '';
+      autocompleteSuggestions.style.display = 'none';
+      autocompleteSuggestions.style.visibility = 'hidden';
+      autocompleteSuggestions.style.opacity = '0';
+      autocompleteSuggestions.style.boxShadow = 'none';
+      autocompleteSuggestions.style.border = 'none';
+      autocompleteSuggestions.style.marginTop = '0';
+      autocompleteSuggestions.style.height = '0';
+      autocompleteSuggestions.style.overflow = 'hidden';
+    }
+    
+    // Restablecer cantidad a vacío
+    if (cantidadInput) cantidadInput.value = '';
+    
+    // Limpiar mensajes de error
+    if (errorMsg) {
+      errorMsg.classList.add('d-none');
+      errorMsg.innerHTML = '';
+    }
+  });
+  
+  // También limpiar cuando se cierra el modal
+  addManualModal.addEventListener('hidden.bs.modal', function() {
+    const proveedorReadonly = document.querySelector('#addManualModal input[readonly]');
+    const proveedorHidden = document.getElementById('proveedor_id_hidden');
+    const proveedorInput = document.getElementById('proveedor_autocomplete');
+    const proveedorSuggestions = document.getElementById('proveedor_suggestions');
+    const productoInput = document.getElementById('producto_autocomplete');
+    const productoHidden = document.getElementById('producto_id_hidden');
+    const autocompleteSuggestions = document.getElementById('autocomplete_suggestions');
+    
+    // Solo limpiar si no hay proveedor seleccionado (readonly)
+    if (!proveedorReadonly || !proveedorHidden || !proveedorHidden.value) {
+      if (proveedorInput) proveedorInput.value = '';
+      if (proveedorHidden) proveedorHidden.value = '';
+    }
+    
+    // Siempre limpiar producto
+    if (productoInput) productoInput.value = '';
+    if (productoHidden) productoHidden.value = '';
+    
+    // Limpiar sugerencias completamente
+    if (proveedorSuggestions) {
+      proveedorSuggestions.innerHTML = '';
+      proveedorSuggestions.style.display = 'none';
+      proveedorSuggestions.style.visibility = 'hidden';
+      proveedorSuggestions.style.opacity = '0';
+      proveedorSuggestions.style.boxShadow = 'none';
+      proveedorSuggestions.style.border = 'none';
+      proveedorSuggestions.style.marginTop = '0';
+      proveedorSuggestions.style.height = '0';
+      proveedorSuggestions.style.overflow = 'hidden';
+    }
+    if (autocompleteSuggestions) {
+      autocompleteSuggestions.innerHTML = '';
+      autocompleteSuggestions.style.display = 'none';
+      autocompleteSuggestions.style.visibility = 'hidden';
+      autocompleteSuggestions.style.opacity = '0';
+      autocompleteSuggestions.style.boxShadow = 'none';
+      autocompleteSuggestions.style.border = 'none';
+      autocompleteSuggestions.style.marginTop = '0';
+      autocompleteSuggestions.style.height = '0';
+      autocompleteSuggestions.style.overflow = 'hidden';
+    }
   });
 })();
 
@@ -976,7 +1303,7 @@ if (deleteCompraForm) {
         }
 
         // Validar el código
-        fetch('/compras/validar_codigo/?codigo=' + encodeURIComponent(codigo))
+        fetch('/compra/validar_codigo/?codigo=' + encodeURIComponent(codigo))
           .then(response => response.json())
           .then(data => {
             if(!data.existe) {
@@ -1081,7 +1408,6 @@ if (addToCartForm) {
 
 // Función para actualizar solo la sección del carrito
 function actualizarSeccionCarrito() {
-  console.log('Iniciando actualización del carrito...');
   
   // Hacer la petición para obtener el HTML actualizado
   fetch(window.location.href)
@@ -1092,7 +1418,6 @@ function actualizarSeccionCarrito() {
       return response.text();
     })
     .then(html => {
-      console.log('HTML recibido, procesando...');
       
       // Crear un parser para el HTML
       const parser = new DOMParser();
@@ -1100,11 +1425,9 @@ function actualizarSeccionCarrito() {
       
       // Buscar todos los cards en el HTML nuevo
       const cardsNuevos = doc.querySelectorAll('.card');
-      console.log('Cards encontrados en HTML nuevo:', cardsNuevos.length);
       
       // Buscar todos los cards en el HTML actual
       const cardsActuales = document.querySelectorAll('.card');
-      console.log('Cards encontrados en HTML actual:', cardsActuales.length);
       
       // Buscar el card del carrito en el HTML nuevo
       let carritoCardNuevo = null;
@@ -1113,7 +1436,6 @@ function actualizarSeccionCarrito() {
         const header = card.querySelector('.card-header');
         if (header && header.textContent.includes('Carrito de Compra')) {
           carritoCardNuevo = card;
-          console.log('Card del carrito encontrado en HTML nuevo (índice:', i, ')');
           break;
         }
       }
@@ -1125,7 +1447,6 @@ function actualizarSeccionCarrito() {
         const header = card.querySelector('.card-header');
         if (header && header.textContent.includes('Carrito de Compra')) {
           carritoCardActual = card;
-          console.log('Card del carrito encontrado en HTML actual (índice:', i, ')');
           break;
         }
       }
@@ -1145,11 +1466,6 @@ function actualizarSeccionCarrito() {
       const nuevaSeccionCarrito = carritoCardNuevo.querySelector('.card-body');
       const seccionCarritoActual = carritoCardActual.querySelector('.card-body');
       
-      console.log('Secciones encontradas:', {
-        nueva: !!nuevaSeccionCarrito,
-        actual: !!seccionCarritoActual
-      });
-      
       // Verificar que encontramos ambas secciones
       if (!nuevaSeccionCarrito) {
         console.error('No se encontró la sección card-body en el HTML nuevo');
@@ -1161,15 +1477,27 @@ function actualizarSeccionCarrito() {
         return;
       }
       
-      // Actualizar el contenido
-      console.log('Actualizando contenido del carrito...');
+      // Detectar si estamos pasando de "carrito vacío" a "carrito con productos"
+      const tieneMensajeVacio = seccionCarritoActual.querySelector('.alert-info');
+      const tieneTablaNueva = nuevaSeccionCarrito.querySelector('.table-responsive') || nuevaSeccionCarrito.querySelector('table');
+      
+      // Preservar el valor del textarea de observaciones si existe
+      const textareaObservaciones = seccionCarritoActual.querySelector('textarea#observaciones');
+      const valorObservaciones = textareaObservaciones ? textareaObservaciones.value : '';
+      
+      // Actualizar el contenido (esto funciona tanto para carrito vacío como con productos)
       seccionCarritoActual.innerHTML = nuevaSeccionCarrito.innerHTML;
+      
+      // Restaurar el valor del textarea de observaciones si existe
+      const nuevoTextareaObservaciones = seccionCarritoActual.querySelector('textarea#observaciones');
+      if (nuevoTextareaObservaciones && valorObservaciones) {
+        nuevoTextareaObservaciones.value = valorObservaciones;
+      }
       
       // Actualizar también el modal si existe
       const modalNuevo = doc.querySelector('#addManualModal');
       const modalActual = document.querySelector('#addManualModal');
       if (modalNuevo && modalActual) {
-        console.log('Actualizando modal...');
         modalActual.innerHTML = modalNuevo.innerHTML;
         
         // Re-inicializar los event listeners del modal
@@ -1179,16 +1507,9 @@ function actualizarSeccionCarrito() {
       // Re-inicializar los event listeners
       inicializarEventListenersCarrito();
       
-      // Re-inicializar event listeners para inputs de cantidad
-      const cantidadInputs = document.querySelectorAll('.carrito-cantidad-input');
-      cantidadInputs.forEach((input) => {
-        input.removeEventListener('change', handleCantidadChange);
-        input.removeEventListener('input', handleCantidadChange);
-        input.addEventListener('change', handleCantidadChange);
-        input.addEventListener('input', handleCantidadChange);
-      });
+      // Re-inicializar contadores de caracteres
+      inicializarContadorObservaciones();
       
-      console.log('Carrito actualizado exitosamente');
     })
     .catch(error => {
       console.error('Error al actualizar carrito:', error);
@@ -1197,20 +1518,18 @@ function actualizarSeccionCarrito() {
 
 // Funciones globales para autocompletado
 function fetchProveedoresGlobal() {
+  // Si hay un bloqueo activo, no hacer búsqueda automática
+  if (bloqueoBusquedaAutomatica) {
+    return;
+  }
+  
   // Buscar el input de proveedor (puede ser readonly o editable)
   const proveedorInput = document.getElementById('proveedor_autocomplete');
   const productoHidden = document.getElementById('producto_id_hidden');
   const proveedorSuggestions = document.getElementById('proveedor_suggestions');
   
-  console.log('fetchProveedoresGlobal - Elementos encontrados:', {
-    proveedorInput: !!proveedorInput,
-    productoHidden: !!productoHidden,
-    proveedorSuggestions: !!proveedorSuggestions
-  });
-  
   // Si no hay input editable de proveedor, no hacer nada (proveedor ya seleccionado)
   if (!proveedorInput || !proveedorSuggestions) {
-    console.log('fetchProveedoresGlobal - Saltando, elementos no encontrados');
     return;
   }
   
@@ -1220,15 +1539,13 @@ function fetchProveedoresGlobal() {
   // Mostrar todos los proveedores si no hay texto de búsqueda
   if (q.length === 0) {
     const url = productoId ? 
-      `/compras/autocomplete_proveedores/?q=${encodeURIComponent('')}&producto=${productoId}` :
-      `/compras/autocomplete_proveedores/?q=${encodeURIComponent('')}`;
+      `/compra/autocomplete_proveedores/?q=${encodeURIComponent('')}&producto=${productoId}` :
+      `/compra/autocomplete_proveedores/?q=${encodeURIComponent('')}`;
     
-    console.log('fetchProveedoresGlobal - URL (búsqueda vacía):', url);
     
     fetch(url)
       .then(res => res.json())
       .then(data => {
-        console.log('fetchProveedoresGlobal - Respuesta del backend:', data);
         const proveedores = data.results || [];
         renderProveedorSuggestionsGlobal(proveedores);
       })
@@ -1240,15 +1557,13 @@ function fetchProveedoresGlobal() {
 
   // Si hay un producto seleccionado, buscar solo proveedores de ese producto
   const url = productoId ? 
-    `/compras/autocomplete_proveedores/?q=${encodeURIComponent(q)}&producto=${productoId}` :
-    `/compras/autocomplete_proveedores/?q=${encodeURIComponent(q)}`;
+    `/compra/autocomplete_proveedores/?q=${encodeURIComponent(q)}&producto=${productoId}` :
+    `/compra/autocomplete_proveedores/?q=${encodeURIComponent(q)}`;
 
-  console.log('fetchProveedoresGlobal - URL (con texto):', url);
 
   fetch(url)
     .then(res => res.json())
     .then(data => {
-      console.log('fetchProveedoresGlobal - Respuesta del backend (con texto):', data);
       const proveedores = data.results || [];
       renderProveedorSuggestionsGlobal(proveedores);
     })
@@ -1258,18 +1573,16 @@ function fetchProveedoresGlobal() {
 }
 
 function fetchProductosGlobal() {
+  // Si hay un bloqueo activo, no hacer búsqueda automática
+  if (bloqueoBusquedaAutomatica) {
+    return;
+  }
+  
   const productoInput = document.getElementById('producto_autocomplete');
   const proveedorHidden = document.getElementById('proveedor_id_hidden');
   const productoSuggestions = document.getElementById('autocomplete_suggestions');
   
-  console.log('fetchProductosGlobal - Elementos encontrados:', {
-    productoInput: !!productoInput,
-    proveedorHidden: !!proveedorHidden,
-    productoSuggestions: !!productoSuggestions
-  });
-  
   if (!productoInput || !productoSuggestions) {
-    console.log('fetchProductosGlobal - Saltando, elementos no encontrados');
     return;
   }
   
@@ -1279,8 +1592,8 @@ function fetchProductosGlobal() {
   // Mostrar todos los productos si no hay texto de búsqueda
   if (q.length === 0) {
     const url = proveedorId ? 
-      `/compras/autocomplete_productos/?q=${encodeURIComponent('')}&proveedor=${proveedorId}` :
-      `/compras/autocomplete_productos/?q=${encodeURIComponent('')}`;
+      `/compra/autocomplete_productos/?q=${encodeURIComponent('')}&proveedor=${proveedorId}` :
+      `/compra/autocomplete_productos/?q=${encodeURIComponent('')}`;
     
     fetch(url)
       .then(res => res.json())
@@ -1296,8 +1609,8 @@ function fetchProductosGlobal() {
 
   // Si hay un proveedor seleccionado, buscar solo productos de ese proveedor
   const url = proveedorId ? 
-    `/compras/autocomplete_productos/?q=${encodeURIComponent(q)}&proveedor=${proveedorId}` :
-    `/compras/autocomplete_productos/?q=${encodeURIComponent(q)}`;
+    `/compra/autocomplete_productos/?q=${encodeURIComponent(q)}&proveedor=${proveedorId}` :
+    `/compra/autocomplete_productos/?q=${encodeURIComponent(q)}`;
 
   fetch(url)
     .then(res => res.json())
@@ -1315,16 +1628,8 @@ function renderProveedorSuggestionsGlobal(items) {
   const proveedorInput = document.getElementById('proveedor_autocomplete');
   const proveedorHidden = document.getElementById('proveedor_id_hidden');
   
-  console.log('renderProveedorSuggestionsGlobal - Elementos encontrados:', {
-    proveedorSuggestions: !!proveedorSuggestions,
-    proveedorInput: !!proveedorInput,
-    proveedorHidden: !!proveedorHidden,
-    itemsCount: items.length
-  });
-  
   // Si no hay input editable de proveedor, no mostrar sugerencias
   if (!proveedorSuggestions || !proveedorInput) {
-    console.log('renderProveedorSuggestionsGlobal - Saltando, elementos no encontrados');
     return;
   }
   
@@ -1349,11 +1654,35 @@ function renderProveedorSuggestionsGlobal(items) {
         </div>
       </div>
     `;
-    div.onclick = function() {
-      proveedorInput.value = item.nombre;
-      if (proveedorHidden) proveedorHidden.value = item.id;
+    div.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      
+      // Activar banderas ANTES de cambiar el valor para prevenir que se dispare el evento input
+      bloqueoBusquedaAutomatica = true;
+      seleccionandoDesdeOpciones = true;
+      
+      // Cerrar sugerencias inmediatamente ANTES de cambiar el valor
       closeProveedorSuggestionsGlobal();
       clearErrorGlobal();
+      
+      // Cerrar cualquier sugerencia de producto que esté abierta
+      closeProductoSuggestionsGlobal();
+      
+      // Usar setTimeout(0) para cambiar el valor en el siguiente ciclo de eventos
+      // Esto asegura que el bloqueo esté completamente activo antes del cambio
+      setTimeout(() => {
+        // Establecer valores
+        proveedorInput.value = item.nombre;
+        if (proveedorHidden) proveedorHidden.value = item.id;
+        
+        // Desactivar banderas después de un breve delay adicional
+        setTimeout(() => {
+          bloqueoBusquedaAutomatica = false;
+          seleccionandoDesdeOpciones = false;
+        }, 100);
+      }, 0);
       
       // Si ya hay un producto seleccionado, verificar que sea compatible
       const productoHidden = document.getElementById('producto_id_hidden');
@@ -1364,13 +1693,21 @@ function renderProveedorSuggestionsGlobal(items) {
         const productoInput = document.getElementById('producto_autocomplete');
         if (productoInput) {
           productoInput.disabled = false;
-          productoInput.focus();
+          // No hacer focus automático, las opciones aparecerán cuando el usuario interactúe
         }
       }
     };
     proveedorSuggestions.appendChild(div);
   });
   proveedorSuggestions.style.display = 'block';
+  proveedorSuggestions.style.visibility = 'visible';
+  proveedorSuggestions.style.opacity = '1';
+  proveedorSuggestions.style.marginTop = '2px';
+  proveedorSuggestions.style.height = 'auto';
+  proveedorSuggestions.style.overflow = 'auto';
+  // Eliminar estilos inline para que se apliquen los estilos CSS del template
+  proveedorSuggestions.style.removeProperty('box-shadow');
+  proveedorSuggestions.style.removeProperty('border');
 }
 
 function renderProductoSuggestionsGlobal(items) {
@@ -1402,11 +1739,34 @@ function renderProductoSuggestionsGlobal(items) {
         <span class="badge bg-primary rounded-pill">$${item.precio_venta}</span>
       </div>
     `;
-    div.onclick = function() {
-      productoInput.value = item.nombre;
-      if (productoHidden) productoHidden.value = item.id;
+    div.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      
+      // Activar banderas ANTES de cambiar el valor
+      bloqueoBusquedaAutomatica = true;
+      seleccionandoDesdeOpciones = true;
+      
+      // Cerrar sugerencias inmediatamente ANTES de cambiar el valor
       closeProductoSuggestionsGlobal();
       clearErrorGlobal();
+      
+      // Cerrar cualquier sugerencia de proveedor que esté abierta
+      closeProveedorSuggestionsGlobal();
+      
+      // Usar setTimeout(0) para cambiar el valor en el siguiente ciclo de eventos
+      // Esto asegura que el bloqueo esté completamente activo antes del cambio
+      setTimeout(() => {
+        productoInput.value = item.nombre;
+        if (productoHidden) productoHidden.value = item.id;
+        
+        // Desactivar banderas después de un breve delay adicional
+        setTimeout(() => {
+          bloqueoBusquedaAutomatica = false;
+          seleccionandoDesdeOpciones = false;
+        }, 100);
+      }, 0);
       
       // Si ya hay un proveedor seleccionado, verificar que sea compatible
       const proveedorHidden = document.getElementById('proveedor_id_hidden');
@@ -1417,26 +1777,50 @@ function renderProductoSuggestionsGlobal(items) {
         const proveedorInput = document.getElementById('proveedor_autocomplete');
         if (proveedorInput) {
           proveedorInput.disabled = false;
-          proveedorInput.focus();
+          // No hacer focus automático, las opciones aparecerán cuando el usuario interactúe
         }
       }
     };
     productoSuggestions.appendChild(div);
   });
   productoSuggestions.style.display = 'block';
+  productoSuggestions.style.visibility = 'visible';
+  productoSuggestions.style.opacity = '1';
+  productoSuggestions.style.marginTop = '2px';
+  productoSuggestions.style.height = 'auto';
+  productoSuggestions.style.overflow = 'auto';
+  // Eliminar estilos inline para que se apliquen los estilos CSS del template
+  productoSuggestions.style.removeProperty('box-shadow');
+  productoSuggestions.style.removeProperty('border');
 }
 
 function closeProveedorSuggestionsGlobal() {
   const proveedorSuggestions = document.getElementById('proveedor_suggestions');
   if (proveedorSuggestions) {
+    proveedorSuggestions.innerHTML = '';
     proveedorSuggestions.style.display = 'none';
+    proveedorSuggestions.style.visibility = 'hidden';
+    proveedorSuggestions.style.opacity = '0';
+    proveedorSuggestions.style.boxShadow = 'none';
+    proveedorSuggestions.style.border = 'none';
+    proveedorSuggestions.style.marginTop = '0';
+    proveedorSuggestions.style.height = '0';
+    proveedorSuggestions.style.overflow = 'hidden';
   }
 }
 
 function closeProductoSuggestionsGlobal() {
   const productoSuggestions = document.getElementById('autocomplete_suggestions');
   if (productoSuggestions) {
+    productoSuggestions.innerHTML = '';
     productoSuggestions.style.display = 'none';
+    productoSuggestions.style.visibility = 'hidden';
+    productoSuggestions.style.opacity = '0';
+    productoSuggestions.style.boxShadow = 'none';
+    productoSuggestions.style.border = 'none';
+    productoSuggestions.style.marginTop = '0';
+    productoSuggestions.style.height = '0';
+    productoSuggestions.style.overflow = 'hidden';
   }
 }
 
@@ -1455,7 +1839,7 @@ function verificarCompatibilidadProductoProveedorGlobal() {
   if (!productoHidden || !proveedorHidden || !productoHidden.value || !proveedorHidden.value) return;
   
   // Verificar que el producto y proveedor sean compatibles
-  fetch(`/compras/verificar_compatibilidad/?producto=${productoHidden.value}&proveedor=${proveedorHidden.value}`)
+  fetch(`/compra/verificar_compatibilidad/?producto=${productoHidden.value}&proveedor=${proveedorHidden.value}`)
     .then(res => res.json())
     .then(data => {
       if (!data.compatible) {
@@ -1489,7 +1873,6 @@ function showErrorGlobal(message) {
 
 // Función para inicializar los event listeners del modal
 function inicializarEventListenersModal() {
-  console.log('Re-inicializando event listeners del modal...');
   
   // Obtener referencias a los elementos del modal
   const proveedorInput = document.getElementById('proveedor_autocomplete');
@@ -1502,31 +1885,79 @@ function inicializarEventListenersModal() {
   
   // Verificar que el producto input existe (siempre debe existir)
   if (!productoInput || !productoHidden) {
-    console.log('Elementos del producto no encontrados, saltando inicialización');
     return;
   }
   
   // Remover event listeners existentes para evitar duplicados
   productoInput.removeEventListener('input', fetchProductosGlobal);
   productoInput.removeEventListener('focus', fetchProductosGlobal);
+  productoInput.removeEventListener('click', fetchProductosGlobal);
   
-  // Re-agregar event listeners del producto
-  productoInput.addEventListener('input', fetchProductosGlobal);
-  productoInput.addEventListener('focus', fetchProductosGlobal);
+  // Re-agregar event listeners del producto (solo input y click, no focus automático)
+  productoInput.addEventListener('input', function() {
+    // No buscar si se está seleccionando desde opciones
+    if (seleccionandoDesdeOpciones) {
+      return;
+    }
+    
+    // Si el usuario está escribiendo, limpiar la selección anterior
+    const productoHidden = document.getElementById('producto_id_hidden');
+    if (productoHidden && productoHidden.value) {
+      // Si el texto no coincide con el producto seleccionado, limpiar la selección
+      const textoActual = productoInput.value.trim();
+      if (textoActual.length > 0) {
+        productoHidden.value = '';
+      }
+    }
+    
+    // Solo buscar si no hay bloqueo activo
+    if (!bloqueoBusquedaAutomatica) {
+      fetchProductosGlobal();
+    }
+  });
+  
+  productoInput.addEventListener('click', function(e) {
+    e.stopPropagation();
+    // Solo mostrar opciones si no hay producto seleccionado
+    const productoHidden = document.getElementById('producto_id_hidden');
+    if (!productoHidden || !productoHidden.value) {
+      // Si no hay producto seleccionado, mostrar opciones
+      setTimeout(() => {
+        if (!bloqueoBusquedaAutomatica) {
+          fetchProductosGlobal();
+        }
+      }, 10);
+    }
+  });
+  
+  // Agregar listener de focus solo para limpiar selección si el usuario empieza a escribir
+  productoInput.addEventListener('focus', function(e) {
+    e.stopPropagation();
+    // No hacer nada automáticamente, solo permitir que el usuario escriba
+  });
   
   // Solo agregar event listeners del proveedor si existe el input editable
   if (proveedorInput && proveedorSuggestions) {
     proveedorInput.removeEventListener('input', fetchProveedoresGlobal);
     proveedorInput.removeEventListener('focus', fetchProveedoresGlobal);
+    proveedorInput.removeEventListener('click', fetchProveedoresGlobal);
     
-    proveedorInput.addEventListener('input', fetchProveedoresGlobal);
-    proveedorInput.addEventListener('focus', fetchProveedoresGlobal);
-    console.log('Event listeners del proveedor agregados');
+    proveedorInput.addEventListener('input', function() {
+      // No buscar si hay bloqueo activo o si se está seleccionando desde opciones
+      if (!bloqueoBusquedaAutomatica && !seleccionandoDesdeOpciones) {
+        fetchProveedoresGlobal();
+      }
+    });
+    proveedorInput.addEventListener('click', function(e) {
+      // Solo mostrar opciones si el usuario hace clic explícitamente en el campo
+      // No mostrar si el campo fue habilitado automáticamente
+      if (proveedorInput.value.trim().length === 0 && !proveedorInput.disabled && !bloqueoBusquedaAutomatica) {
+        fetchProveedoresGlobal();
+      }
+    });
   } else {
-    console.log('Input de proveedor no editable, saltando event listeners del proveedor');
   }
   
-  console.log('Event listeners del modal re-inicializados');
   
   // Re-agregar el event listener del formulario
   const addToCartForm = document.querySelector('#addManualModal form');
@@ -1535,59 +1966,119 @@ function inicializarEventListenersModal() {
     addToCartForm.removeEventListener('submit', handleAddToCart);
     // Agregar el nuevo event listener
     addToCartForm.addEventListener('submit', handleAddToCart);
-    console.log('Event listener del formulario re-agregado');
   } else {
-    console.log('Formulario no encontrado, saltando event listener');
   }
 }
 
 // Función para inicializar los event listeners del carrito
 function inicializarEventListenersCarrito() {
-  console.log('Inicializando event listeners del carrito...');
   
   // Event listeners para eliminar del carrito
   const deleteFromCartForms = document.querySelectorAll('form[action*="carrito/eliminar"]');
-  console.log('Formularios de eliminar encontrados:', deleteFromCartForms.length);
   
   deleteFromCartForms.forEach((form, index) => {
-    console.log(`Formulario ${index + 1}:`, form.action);
     // Remover event listeners existentes para evitar duplicados
     form.removeEventListener('submit', handleDeleteFromCart);
     // Agregar el nuevo event listener
     form.addEventListener('submit', handleDeleteFromCart);
-    console.log(`Event listener agregado al formulario ${index + 1}`);
   });
   
   // Event listeners para editar cantidad del carrito
   const editCartForms = document.querySelectorAll('form[action*="carrito/editar"]');
-  console.log('Formularios de editar cantidad encontrados:', editCartForms.length);
   
   editCartForms.forEach((form, index) => {
-    console.log(`Formulario de editar ${index + 1}:`, form.action);
     // Remover event listeners existentes para evitar duplicados
     form.removeEventListener('submit', handleEditCartQuantity);
     // Agregar el nuevo event listener
     form.addEventListener('submit', handleEditCartQuantity);
-    console.log(`Event listener agregado al formulario de editar ${index + 1}`);
+    
+    // Agregar evento para actualizar automáticamente cuando cambie el valor
+    const input = form.querySelector('input[name="cantidad"]');
+    let originalValue = input ? input.value : '';
+    let updateTimeout = null;
+    
+    if (input) {
+      // Guardar valor original al enfocar
+      input.addEventListener('focus', function() {
+        originalValue = this.value;
+      });
+      
+      // No actualizar automáticamente mientras se escribe, solo cuando se salga del campo
+      // Esto evita que se pierda el foco mientras el usuario está escribiendo
+      
+      // Actualizar cuando se usen las flechas del input numérico (evento change)
+      input.addEventListener('change', function() {
+        // Solo actualizar si el valor cambió y es válido
+        if (this.value !== originalValue && this.value !== '' && this.value >= this.min && this.value <= this.max) {
+          form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        }
+      });
+      
+      // Actualizar cuando salga del campo si cambió el valor
+      input.addEventListener('blur', function() {
+        if (updateTimeout) {
+          clearTimeout(updateTimeout);
+        }
+        // Si el campo está vacío, restaurar el valor original
+        if (this.value === '' || this.value === null) {
+          this.value = originalValue;
+          return;
+        }
+        // Validar y actualizar solo si el valor es válido
+        const newValue = parseInt(this.value);
+        if (!isNaN(newValue) && newValue >= parseInt(this.min) && newValue <= parseInt(this.max) && newValue !== parseInt(originalValue)) {
+          // Asegurarse de que el FormData tenga el valor actualizado
+          const formData = new FormData(form);
+          formData.set('cantidad', this.value);
+          // Crear un evento personalizado con el FormData actualizado
+          const submitEvent = new Event('submit', { bubbles: true, cancelable: true });
+          form.dispatchEvent(submitEvent);
+        } else if (isNaN(newValue) || newValue < parseInt(this.min) || newValue > parseInt(this.max)) {
+          // Si el valor no es válido, restaurar el original
+          this.value = originalValue;
+        }
+      });
+      
+      // Actualizar cuando presione Enter
+      input.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (updateTimeout) {
+            clearTimeout(updateTimeout);
+          }
+          // Si el campo está vacío, restaurar el valor original
+          if (this.value === '' || this.value === null) {
+            this.value = originalValue;
+            this.blur();
+            return;
+          }
+          // Validar y actualizar solo si el valor es válido
+          const newValue = parseInt(this.value);
+          if (!isNaN(newValue) && newValue >= this.min && newValue <= this.max && newValue !== parseInt(originalValue)) {
+            form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+          } else if (isNaN(newValue) || newValue < this.min || newValue > this.max) {
+            // Si el valor no es válido, restaurar el original
+            this.value = originalValue;
+          }
+          this.blur();
+        }
+      });
+    }
   });
   
   // Event listener para finalizar compra
   const finalizarCompraForm = document.querySelector('form[action*="carrito/finalizar"]');
   if (finalizarCompraForm) {
-    console.log('Formulario de finalizar compra encontrado:', finalizarCompraForm.action);
     // Remover event listeners existentes para evitar duplicados
     finalizarCompraForm.removeEventListener('submit', handleFinalizarCompra);
     // Agregar el nuevo event listener
     finalizarCompraForm.addEventListener('submit', handleFinalizarCompra);
-    console.log('Event listener agregado al formulario de finalizar compra');
   } else {
-    console.log('No se encontró el formulario de finalizar compra');
   }
 }
 
 // Función para manejar la eliminación del carrito
 function handleDeleteFromCart(e) {
-  console.log('Función handleDeleteFromCart ejecutada');
   e.preventDefault();
   
   const formData = new FormData(this);
@@ -1629,12 +2120,27 @@ function handleDeleteFromCart(e) {
 
 // Función para manejar la edición de cantidad en el carrito
 function handleEditCartQuantity(e) {
-  console.log('Función handleEditCartQuantity ejecutada');
   e.preventDefault();
   
-  const formData = new FormData(this);
   const input = this.querySelector('input[name="cantidad"]');
   const originalValue = input.value;
+  
+  // Validar que el valor no esté vacío y sea válido
+  if (input.value === '' || input.value === null) {
+    input.value = originalValue;
+    return;
+  }
+  
+  const newValue = parseInt(input.value);
+  if (isNaN(newValue) || newValue < parseInt(input.min) || newValue > parseInt(input.max)) {
+    mostrarMensajeEnPagina('Cantidad inválida o fuera de rango.', 'danger');
+    input.value = originalValue;
+    return;
+  }
+  
+  // Crear FormData y asegurarse de que tenga el valor actualizado del input
+  const formData = new FormData(this);
+  formData.set('cantidad', input.value); // Asegurar que el valor esté actualizado
   
   // Mostrar indicador de carga en el input
   input.style.opacity = '0.7';
@@ -1650,7 +2156,6 @@ function handleEditCartQuantity(e) {
   })
   .then(response => response.json())
   .then(data => {
-    console.log('Respuesta del servidor (editar cantidad):', data);
     if (data.success) {
       // Actualizar solo la sección del carrito sin mostrar mensaje
       actualizarSeccionCarrito();
@@ -1697,8 +2202,10 @@ function handleFinalizarCompra(e) {
     if (data.success) {
       mostrarMensajeEnPagina(data.message, 'success');
       
-      // Actualizar tanto el carrito como el historial de compras
+      // Actualizar el carrito
       actualizarSeccionCarrito();
+      
+      // Actualizar solo el historial de compras
       actualizarTablaCompras();
     } else {
       mostrarMensajeEnPagina(data.message, 'danger');
@@ -1749,13 +2256,48 @@ if (btnAgregarManual) {
 }
 
 // Manejar formularios de eliminar del carrito con AJAX
+// Función para inicializar contadores de caracteres en observaciones
+function inicializarContadorObservaciones() {
+  // Contador para observaciones del carrito
+  const observacionesCarrito = document.getElementById('observaciones');
+  const observacionesCarritoCounter = document.getElementById('observaciones-counter');
+  
+  if (observacionesCarrito && observacionesCarritoCounter) {
+    // Remover listeners anteriores para evitar duplicados
+    const newObservacionesCarrito = observacionesCarrito.cloneNode(true);
+    observacionesCarrito.parentNode.replaceChild(newObservacionesCarrito, observacionesCarrito);
+    
+    const updateCounter = function() {
+      observacionesCarritoCounter.textContent = newObservacionesCarrito.value.length;
+    };
+    
+    newObservacionesCarrito.addEventListener('input', updateCounter);
+    
+    // Inicializar contador
+    updateCounter();
+  }
+  
+  // Contador para observaciones de entrega
+  const observacionesEntrega = document.getElementById('observaciones_entrega');
+  const observacionesEntregaCounter = document.getElementById('observaciones_entrega-counter');
+  
+  if (observacionesEntrega && observacionesEntregaCounter) {
+    // Remover listeners anteriores para evitar duplicados
+    const newObservacionesEntrega = observacionesEntrega.cloneNode(true);
+    observacionesEntrega.parentNode.replaceChild(newObservacionesEntrega, observacionesEntrega);
+    
+    const updateCounterEntrega = function() {
+      observacionesEntregaCounter.textContent = newObservacionesEntrega.value.length;
+    };
+    
+    newObservacionesEntrega.addEventListener('input', updateCounterEntrega);
+    
+    // Inicializar contador
+    updateCounterEntrega();
+  }
+}
+
 document.addEventListener('DOMContentLoaded', function() {
   inicializarEventListenersCarrito();
-  
-  // Event listeners para inputs de cantidad (cambio automático)
-  const cantidadInputs = document.querySelectorAll('.carrito-cantidad-input');
-  cantidadInputs.forEach((input) => {
-    input.addEventListener('change', handleCantidadChange);
-    input.addEventListener('input', handleCantidadChange);
-  });
+  inicializarContadorObservaciones();
 });

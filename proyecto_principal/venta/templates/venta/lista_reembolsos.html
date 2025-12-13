@@ -1,206 +1,226 @@
 {% extends 'home/base_main.html' %}
 {% load humanize %}
-{% block title %}Reembolsos{% endblock %}
+{% load static %}
+{% block title %}Reembolsos - Inventario{% endblock %}
 {% block content %}
-<div class="compra-main">
+<div class="venta-main">
   <!-- Header con título y botones -->
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="fw-bold mb-0 mt-6 mb-2">Reembolsos realizados</h1>
-    <div class="d-flex gap-2">
-      <a href="{% url 'exportar_reembolsos_pdf' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}" class="btn btn-outline-danger">
-        <i class="bi bi-file-earmark-pdf me-2"></i>Exportar PDF
-      </a>
-      <a href="{% url 'ventas' %}" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-2"></i>Volver a ventas
-      </a>
-    </div>
   </div>
 
-  <!-- Filtros en card -->
-  <div class="card shadow-lg border-0 mb-4">
-    <div class="card-header bg-gradient text-white fw-bold">
-      <i class="bi bi-funnel me-2"></i>Filtros de búsqueda
-    </div>
-    <div class="card-body px-4 py-4">
-      <form method="get" class="row g-3">
-        <div class="col-md-3">
-          <label class="form-label fw-semibold">Desde</label>
-          <input type="date" name="fecha_inicio" class="form-control rounded-pill" value="{% if filtros.fecha_inicio and filtros.fecha_inicio != 'None' %}{{ filtros.fecha_inicio }}{% endif %}">
-        </div>
-        <div class="col-md-3">
-          <label class="form-label fw-semibold">Hasta</label>
-          <input type="date" name="fecha_fin" class="form-control rounded-pill" value="{% if filtros.fecha_fin and filtros.fecha_fin != 'None' %}{{ filtros.fecha_fin }}{% endif %}">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">Número de Venta</label>
-          <input type="text" name="venta" class="form-control rounded-pill" value="{% if filtros.venta_id and filtros.venta_id != 'None' %}{{ filtros.venta_id }}{% endif %}" placeholder="Ej: 123">
-        </div>
-        <div class="col-md-2 d-flex align-items-end gap-2">
-          <button type="submit" class="btn btn-primary btn-sm w-100">
-            <i class="bi bi-search"></i>
-          </button>
-          <a href="{% url 'listar_reembolsos' %}" class="btn btn-secondary btn-sm w-100" title="Limpiar filtros">
-            <i class="bi bi-arrow-clockwise"></i>
-          </a>
-        </div>
-      </form>
-    </div>
-  </div>
 
   <!-- Lista de reembolsos en acordeón -->
-  <div class="card shadow-lg border-0 mb-4">
-    <div class="card-header bg-gradient text-white fw-bold">
+  <div class="card shadow-lg border-0 mb-4" style="will-change: box-shadow;">
+    <div class="card-header bg-gradient text-white fw-bold" style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);">
       <i class="bi bi-arrow-return-left me-2"></i>Historial de Reembolsos
     </div>
     <div class="card-body px-4 py-4">
-      {% if reembolsos %}
-        <div class="accordion" id="reembolsosAccordion">
-          {% for reembolso in reembolsos %}
-          <div class="accordion-item mb-2">
-            <h2 class="accordion-header" id="heading{{ reembolso.id_reembolso }}">
-              <div class="d-flex align-items-center justify-content-between w-100">
-                <button class="accordion-button collapsed flex-grow-1 d-flex align-items-center justify-content-between gap-4" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ reembolso.id_reembolso }}" aria-expanded="false" aria-controls="collapse{{ reembolso.id_reembolso }}">
-                  <span class="fw-bold" style="min-width: 170px;"><i class="bi bi-arrow-return-left"></i>Reembolso #{{ reembolso.numero_reembolso|default:reembolso.id_reembolso }}</span>
-                  <span style="min-width: 120px;"><i class="bi bi-calendar3"></i> {{ reembolso.fecha_hora|date:'d/m/Y' }}</span>
-                  <span style="min-width: 140px;"><i class="bi bi-cash-coin"></i> ${{ reembolso.total_devuelto|floatformat:0|intcomma }}</span>
-                  <span style="min-width: 130px;">
-                    <span class="badge badge-estado {% if reembolso.venta.estado == 'COMPLETADA' %}bg-success{% elif reembolso.venta.estado == 'PARCIALMENTE_REEMBOLSADA' %}bg-warning{% elif reembolso.venta.estado == 'REEMBOLSADA' %}bg-danger{% elif reembolso.venta.estado == 'ANULADA' %}bg-secondary{% else %}bg-secondary{% endif %}">
-                      {% if reembolso.venta.estado == 'COMPLETADA' %}COMPLETADA{% elif reembolso.venta.estado == 'PARCIALMENTE_REEMBOLSADA' %}PARCIALMENTE REEMBOLSADA{% elif reembolso.venta.estado == 'REEMBOLSADA' %}REEMBOLSADA{% elif reembolso.venta.estado == 'ANULADA' %}ANULADA{% else %}{{ reembolso.venta.estado|upper }}{% endif %}
-                    </span>
-                  </span>
-                </button>
-                <div class="btn-group me-4">
-                  <button 
-                    type="button" 
-                    class="btn btn-danger btn-sm" 
-                    title="Cancelar reembolso" 
-                    data-bs-toggle="modal" 
-                    data-bs-target="#cancelarReembolsoModal" 
-                    data-id="{{ reembolso.id_reembolso }}" 
-                    data-venta="{{ reembolso.venta.numero_venta|default:reembolso.venta.id_venta }}" 
-                    data-numero="{{ reembolso.numero_reembolso|default:reembolso.id_reembolso }}"
-                  >
-                    <i class="bi bi-x-circle"></i>
-                  </button>
-                </div>
-              </div>
-            </h2>
-            <div id="collapse{{ reembolso.id_reembolso }}" class="accordion-collapse collapse" aria-labelledby="heading{{ reembolso.id_reembolso }}" data-bs-parent=".accordion">
-              <div class="accordion-body px-4 py-4">
-                <div class="row">
-                  <div class="col-md-8 col-12 mb-2">
-                    <h6 class="fw-bold text-primary mb-3"><i class="bi bi-box-seam me-2"></i>Productos reembolsados</h6>
-                    <div class="table-responsive">
-                      <table class="table table-bordered align-middle text-center mb-0">
-                        <thead class="table-light">
-                          <tr>
-                            <th>Producto</th>
-                            <th>Código SKU</th>
-                            <th>Cantidad</th>
-                            <th>Precio unitario</th>
-                            <th>Subtotal</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {% for det in reembolso.detalles.all %}
-                          <tr>
-                            <td>
-                              {% if det.producto.nombre and det.producto.nombre != '---' and det.producto.nombre != '—' and det.producto.nombre != '' %}
-                                {{ det.producto.nombre }}
-                              {% else %}
-                                <span class="text-muted fst-italic">Sin nombre</span>
-                              {% endif %}
-                            </td>
-                            <td>
-                              {% with cod=det.producto.codigo_set.first %}
-                                {% if cod %}{{ cod.codigo }}{% else %}<span class="text-muted fst-italic">Sin código</span>{% endif %}
-                              {% endwith %}
-                            </td>
-                            <td><span class="badge bg-secondary">{{ det.cantidad }} unid.</span></td>
-                            <td>${{ det.producto.precio_unitario|floatformat:0|intcomma }}</td>
-                            <td>${{ det.monto|floatformat:0|intcomma }}</td>
-                          </tr>
-                          {% endfor %}
-                        </tbody>
-                        <tfoot>
-                          <tr>
-                            <th colspan="4" class="text-end">Total reembolso:</th>
-                            <th>${{ reembolso.total_devuelto|floatformat:0|intcomma }}</th>
-                          </tr>
-                        </tfoot>
-                      </table>
-                    </div>
-                  </div>
-                  <div class="col-md-4 col-12">
-                    <h6 class="fw-bold text-primary mb-3"><i class="bi bi-info-circle me-2"></i>Información del reembolso</h6>
-                    <div class="card bg-light">
-                      <div class="card-body px-4 py-3">
-                        <div class="mb-3">
-                          <strong>Venta original:</strong><br>
-                          <a href="{% url 'editar_venta' reembolso.venta.id_venta %}" class="text-decoration-none">
-                            <i class="bi bi-receipt me-1"></i>Venta #{{ reembolso.venta.numero_venta|default:reembolso.venta.id_venta }}
-                          </a>
-                        </div>
-                        <div class="mb-3">
-                          <strong>Fecha de reembolso:</strong><br>
-                          <i class="bi bi-calendar3 me-1"></i>{{ reembolso.fecha_hora|date:'d/m/Y H:i' }}
-                        </div>
-                        <div class="mb-3">
-                          <strong>Usuario:</strong><br>
-                          <i class="bi bi-person me-1"></i>
-                          {% if reembolso.usuario.nombre_usuario and reembolso.usuario.nombre_usuario != '---' and reembolso.usuario.nombre_usuario != '—' and reembolso.usuario.nombre_usuario != '' %}
-                            {{ reembolso.usuario.nombre_usuario }}
-                          {% else %}
-                            <span class="text-muted fst-italic">Sin usuario</span>
-                          {% endif %}
-                        </div>
-                        <div class="mb-3">
-                          <strong>Estado de la venta:</strong><br>
-                          <span class="badge 
-                            {% if reembolso.venta.estado == 'COMPLETADA' %}bg-success
-                            {% elif reembolso.venta.estado == 'PARCIALMENTE_REEMBOLSADA' %}bg-warning
-                            {% elif reembolso.venta.estado == 'REEMBOLSADA' %}bg-danger
-                            {% elif reembolso.venta.estado == 'ANULADA' %}bg-secondary
-                            {% else %}bg-secondary{% endif %}">
-                            {% if reembolso.venta.estado == 'COMPLETADA' %}COMPLETADA
-                            {% elif reembolso.venta.estado == 'PARCIALMENTE_REEMBOLSADA' %}PARCIALMENTE REEMBOLSADA
-                            {% elif reembolso.venta.estado == 'REEMBOLSADA' %}REEMBOLSADA
-                            {% elif reembolso.venta.estado == 'ANULADA' %}ANULADA
-                            {% else %}{{ reembolso.venta.estado|upper }}{% endif %}
-                          </span>
-                        </div>
-                        <div class="mb-0">
-                          <strong>Observaciones:</strong><br>
-                          <small class="text-muted">
-                            {% if reembolso.observaciones and reembolso.observaciones != '---' and reembolso.observaciones != '—' and reembolso.observaciones != '' %}
-                              {{ reembolso.observaciones }}
-                            {% else %}
-                              Sin observaciones
-                            {% endif %}
-                          </small>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          {% endfor %}
+      <!-- Action Bar - Fuera del table-wrapper para que no se actualice -->
+      <div class="action-bar d-flex align-items-center justify-content-between mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-outline-primary"
+            id="filterBtn"
+            title="Filtrar por fecha"
+          >
+            <i class="bi bi-sliders me-1"></i>
+            <span>Filtros</span>
+            <span class="ms-1" id="filterCount">({% with total=filter_estados|length %}{% if request.GET.fecha_inicio or request.GET.fecha_fin %}{{ total|add:1 }}{% else %}{{ total }}{% endif %}{% endwith %})</span>
+          </button>
+
+          <form method="get" action="" class="d-flex align-items-center gap-2">
+            {% if request.GET.mostrar %}
+              <input type="hidden" name="mostrar" value="{{ request.GET.mostrar }}">
+            {% endif %}
+            {% if request.GET.orden %}
+              <input type="hidden" name="orden" value="{{ request.GET.orden }}">
+            {% endif %}
+            {% if request.GET.fecha_inicio %}
+              <input type="hidden" name="fecha_inicio" value="{{ request.GET.fecha_inicio }}">
+            {% endif %}
+            {% if request.GET.fecha_fin %}
+              <input type="hidden" name="fecha_fin" value="{{ request.GET.fecha_fin }}">
+            {% endif %}
+            {% for estado in filter_estados %}
+              <input type="hidden" name="filter_estado" value="{{ estado }}">
+            {% endfor %}
+            <input
+              type="text"
+              class="form-control"
+              name="search"
+              placeholder="Buscar por # Venta..."
+              aria-label="Buscar reembolso"
+              id="searchReembolsos"
+              value="{{ request.GET.search|default_if_none:'' }}"
+              style="max-width: 400px !important; width: 400px !important;"
+            />
+          </form>
         </div>
-      {% else %}
-        <div class="alert alert-info mb-0">No hay reembolsos registrados.</div>
-      {% endif %}
+        
+        <!-- Badges de filtros activos -->
+        {% if filter_estados or request.GET.fecha_inicio or request.GET.fecha_fin %}
+          <div class="d-flex align-items-center gap-2 ms-2 flex-wrap">
+            {% if request.GET.fecha_inicio %}
+              <span class="badge bg-primary">
+                Desde: {{ request.GET.fecha_inicio }}
+                <a href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.mostrar %}mostrar={{ request.GET.mostrar }}&{% endif %}{% if request.GET.orden %}orden={{ request.GET.orden }}&{% endif %}{% if request.GET.fecha_fin %}fecha_fin={{ request.GET.fecha_fin }}&{% endif %}{% for estado in filter_estados %}filter_estado={{ estado }}&{% endfor %}" class="text-white ms-1" style="text-decoration: none;">×</a>
+              </span>
+            {% endif %}
+            {% if request.GET.fecha_fin %}
+              <span class="badge bg-primary">
+                Hasta: {{ request.GET.fecha_fin }}
+                <a href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.mostrar %}mostrar={{ request.GET.mostrar }}&{% endif %}{% if request.GET.orden %}orden={{ request.GET.orden }}&{% endif %}{% if request.GET.fecha_inicio %}fecha_inicio={{ request.GET.fecha_inicio }}&{% endif %}{% for estado in filter_estados %}filter_estado={{ estado }}&{% endfor %}" class="text-white ms-1" style="text-decoration: none;">×</a>
+              </span>
+            {% endif %}
+            {% for estado in filter_estados %}
+              {% if estado == 'REEMBOLSADA' %}
+                <span class="badge bg-danger">
+                  Estado: Reembolsada
+                  <a href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.mostrar %}mostrar={{ request.GET.mostrar }}&{% endif %}{% if request.GET.orden %}orden={{ request.GET.orden }}&{% endif %}{% if request.GET.fecha_inicio %}fecha_inicio={{ request.GET.fecha_inicio }}&{% endif %}{% if request.GET.fecha_fin %}fecha_fin={{ request.GET.fecha_fin }}&{% endif %}{% for e in filter_estados %}{% if e != estado %}filter_estado={{ e }}&{% endif %}{% endfor %}" class="text-white ms-1" style="text-decoration: none;">×</a>
+                </span>
+              {% elif estado == 'PARCIALMENTE_REEMBOLSADA' %}
+                <span class="badge bg-warning text-dark">
+                  Estado: Parcialmente Reembolsada
+                  <a href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.mostrar %}mostrar={{ request.GET.mostrar }}&{% endif %}{% if request.GET.orden %}orden={{ request.GET.orden }}&{% endif %}{% if request.GET.fecha_inicio %}fecha_inicio={{ request.GET.fecha_inicio }}&{% endif %}{% if request.GET.fecha_fin %}fecha_fin={{ request.GET.fecha_fin }}&{% endif %}{% for e in filter_estados %}{% if e != estado %}filter_estado={{ e }}&{% endif %}{% endfor %}" class="text-dark ms-1" style="text-decoration: none;">×</a>
+                </span>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+      
+      <!-- Contenedor de tabla que se actualiza con AJAX -->
+      <div id="table-wrapper">
+        {% include 'venta/partials/table_content_reembolsos.html' %}
+      </div>
     </div>
   </div>
 
-  <!-- Resumen total -->
+  <!-- Panel de Filtros -->
+  <div class="filter-panel-overlay" id="filterOverlay" style="display: none;"></div>
+  <div class="filter-panel" id="filterPanel" style="display: none;">
+    <div class="filter-panel-header">
+      <h5 class="filter-panel-title fw-bold">
+        <i class="bi bi-sliders me-2"></i> Filtrar
+      </h5>
+      <div class="d-flex align-items-center gap-2">
+        <a href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.mostrar %}mostrar={{ request.GET.mostrar }}{% endif %}" class="text-primary text-decoration-none fw-semibold">Limpiar filtros</a>
+        <button type="button" class="btn-close" id="closeFilterPanel" aria-label="Cerrar"></button>
+      </div>
+    </div>
+    <form method="get" action="" id="filterForm" class="filter-panel-body">
+      <!-- Hidden inputs para preservar otros parámetros -->
+      {% if request.GET.search %}
+        <input type="hidden" name="search" value="{{ request.GET.search }}">
+      {% endif %}
+      {% if request.GET.mostrar %}
+        <input type="hidden" name="mostrar" value="{{ request.GET.mostrar }}">
+      {% endif %}
+      <!-- Sección Fechas -->
+      <div class="filter-section">
+        <div class="filter-section-header" onclick="toggleFilterSection('fecha')">
+          <span class="filter-section-title">Fechas</span>
+          <i class="bi bi-chevron-down filter-section-icon" id="fecha-icon"></i>
+        </div>
+        <div class="filter-section-content" id="fecha-content" style="display: none;">
+          <!-- Rango de fechas personalizado -->
+          <div class="mb-4">
+            <label class="filter-group-header mb-3 d-block">Rango de fechas personalizado</label>
+            <div class="d-flex flex-column gap-3">
+              <div class="d-flex align-items-center gap-2">
+                <label for="fecha-inicio-custom" class="text-muted small mb-0" style="min-width: 50px;">Desde:</label>
+                <input 
+                  type="date" 
+                  class="form-control" 
+                  id="fecha-inicio-custom" 
+                  name="fecha_inicio"
+                  value="{{ request.GET.fecha_inicio|default_if_none:'' }}"
+                  style="flex: 1;"
+                >
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <label for="fecha-fin-custom" class="text-muted small mb-0" style="min-width: 50px;">Hasta:</label>
+                <input 
+                  type="date" 
+                  class="form-control" 
+                  id="fecha-fin-custom" 
+                  name="fecha_fin"
+                  value="{{ request.GET.fecha_fin|default_if_none:'' }}"
+                  style="flex: 1;"
+                >
+              </div>
+            </div>
+          </div>
+          
+          <!-- Opciones predefinidas de fechas -->
+          <div class="filter-options-list">
+            <label class="filter-option" onclick="setDateRange('hoy')">
+              <input type="radio" name="date_range" value="hoy" id="date-hoy">
+              <span>Hoy</span>
+            </label>
+            <label class="filter-option" onclick="setDateRange('ultimos_7')">
+              <input type="radio" name="date_range" value="ultimos_7" id="date-ultimos_7">
+              <span>Últimos 7 días</span>
+            </label>
+            <label class="filter-option" onclick="setDateRange('ultimos_30')">
+              <input type="radio" name="date_range" value="ultimos_30" id="date-ultimos_30">
+              <span>Último mes</span>
+            </label>
+            <label class="filter-option" onclick="setDateRange('ultimos_90')">
+              <input type="radio" name="date_range" value="ultimos_90" id="date-ultimos_90">
+              <span>Últimos 3 meses</span>
+            </label>
+            <label class="filter-option" onclick="setDateRange('ultimos_180')">
+              <input type="radio" name="date_range" value="ultimos_180" id="date-ultimos_180">
+              <span>Últimos 6 meses</span>
+            </label>
+            <label class="filter-option" onclick="setDateRange('ultimo_ano')">
+              <input type="radio" name="date_range" value="ultimo_ano" id="date-ultimo_ano">
+              <span>Último año</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Sección Estados -->
+      <div class="filter-section">
+        <div class="filter-section-header" onclick="toggleFilterSection('estado')">
+          <span class="filter-section-title">Estados</span>
+          <i class="bi bi-chevron-down filter-section-icon" id="estado-icon"></i>
+        </div>
+        <div class="filter-section-content" id="estado-content" style="display: none;">
+          <div class="filter-options-list">
+            <label class="filter-option">
+              <input type="checkbox" name="filter_estado" value="REEMBOLSADA" 
+                     {% if 'REEMBOLSADA' in filter_estados %}checked{% endif %}
+                     onchange="updateFilterBadge()">
+              <span>Reembolsada</span>
+            </label>
+            <label class="filter-option">
+              <input type="checkbox" name="filter_estado" value="PARCIALMENTE_REEMBOLSADA" 
+                     {% if 'PARCIALMENTE_REEMBOLSADA' in filter_estados %}checked{% endif %}
+                     onchange="updateFilterBadge()">
+              <span>Parcialmente Reembolsada</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      
+      <div class="filter-panel-footer">
+        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold w-100">Aplicar Filtros</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Resumen total de reembolsos -->
   {% if reembolsos %}
-    <div class="card shadow-lg border-0">
+    <div class="card shadow-lg border-0 mt-3" style="will-change: box-shadow;">
       <div class="card-body text-center px-4 py-4">
-        <h5 class="fw-bold text-success mb-0">
-          <i class="bi bi-cash-stack me-2"></i>
-          Total reembolsado: ${{ total_reembolsado|floatformat:0|intcomma }}
+        <h5 class="fw-bold text-danger mb-0">
+          <i class="bi bi-arrow-return-left me-2"></i>
+          Total en reembolsos: ${{ total_reembolsos|floatformat:0|intcomma }}
         </h5>
       </div>
     </div>
@@ -225,8 +245,8 @@
           </div>
         </div>
         <div class="modal-footer px-4 pb-4">
-          <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">Cancelar Reembolso</button>
-          <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">No Cancelar</button>
+          <button type="submit" class="btn btn-danger btn-sm rounded px-3 fw-semibold">Cancelar</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded px-3" data-bs-dismiss="modal">Cerrar</button>
         </div>
       </form>
     </div>
@@ -234,8 +254,70 @@
 </div>
 {% endblock %}
 
-{% block extra_scripts %}
+{% block extra_css %}
 <style>
+/* Estilos mejorados para botón de volver */
+.btn-back {
+  background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+  color: #fff !important;
+  border: none;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(108, 117, 125, 0.2);
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.btn-back:hover {
+  background: linear-gradient(135deg, #5a6268 0%, #495057 100%);
+  color: #fff !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+  text-decoration: none;
+}
+
+.btn-back:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(108, 117, 125, 0.25);
+}
+
+.btn-back i,
+.btn-back.btn i,
+.btn-group .btn-back i,
+a.btn-back i {
+  transition: transform 0.3s ease;
+  color: #fff !important;
+}
+
+.btn-back:hover i,
+.btn-back.btn:hover i,
+.btn-group .btn-back:hover i,
+a.btn-back:hover i {
+  transform: translateX(-3px);
+  color: #fff !important;
+}
+
+/* Modo oscuro */
+[data-theme="dark"] .btn-back {
+  background: linear-gradient(135deg, #495057 0%, #3d4146 100%);
+  color: #fff !important;
+}
+
+[data-theme="dark"] .btn-back:hover {
+  background: linear-gradient(135deg, #3d4146 0%, #343a40 100%);
+  color: #fff !important;
+}
+
+[data-theme="dark"] .btn-back i,
+[data-theme="dark"] .btn-back.btn i,
+[data-theme="dark"] .btn-group .btn-back i,
+[data-theme="dark"] a.btn-back i {
+  color: #fff !important;
+}
 .card-header.bg-gradient {
   background: #fff !important;
   color: #222 !important;
@@ -247,11 +329,7 @@
   letter-spacing: 0.01em;
   box-shadow: none;
 }
-</style>
-{% endblock %}
 
-{% block extra_css %}
-<style>
 /* Mejora visual para los registros de reembolsos (igual que ventas) */
 .accordion-item {
   border-radius: 18px !important;
@@ -375,34 +453,34 @@
   }
 }
 @media (max-width: 480px) {
-  .compra-main .accordion .table {
+  .venta-main .accordion .table {
     font-size: 0.7rem;
     width: 100%;
     table-layout: fixed;
     min-width: 450px;
   }
-  .compra-main .accordion .table th,
-  .compra-main .accordion .table td {
+  .venta-main .accordion .table th,
+  .venta-main .accordion .table td {
     padding: 0.2rem 0.1rem;
     font-size: 0.65rem;
     word-break: break-word;
     white-space: normal;
   }
-  .compra-main .accordion .table-responsive {
+  .venta-main .accordion .table-responsive {
     margin: 0;
     padding: 0;
     width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .compra-main .accordion .accordion-body {
+  .venta-main .accordion .accordion-body {
     padding: 0.3rem;
   }
-  .compra-main .accordion .row {
+  .venta-main .accordion .row {
     margin: 0;
   }
-  .compra-main .accordion .col-md-8,
-  .compra-main .accordion .col-md-4 {
+  .venta-main .accordion .col-md-8,
+  .venta-main .accordion .col-md-4 {
     padding: 0.3rem;
   }
 }
@@ -444,15 +522,17 @@
   margin-left: auto;
   margin-right: auto;
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: visible;
   padding-bottom: 8px; /* Espacio para la barra de scroll */
 }
 
 /* Ancho fijo para los badges de estado en acordeones */
 .badge-estado {
-  min-width: 130px;
+  min-width: 240px;
+  width: 240px;
   text-align: center;
   display: inline-block;
+  box-sizing: border-box;
 }
 
 /* Estilos para pantallas grandes igual que ventas */
@@ -541,53 +621,667 @@
 }
 
 /* Contenedor principal de reembolsos con scroll horizontal automático */
-.compra-main {
+.venta-main {
+  overflow-x: visible;
+  overflow-y: visible;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* Asegurar que las cards con sombras se vean exactamente igual que en categorías */
+.venta-main .card.shadow-lg {
+  margin-left: 0;
+  margin-right: 0;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+/* Asegurar que el hover también funcione correctamente */
+.venta-main .card.shadow-lg:hover {
+  box-shadow: 0 1.25rem 3.5rem rgba(0, 0, 0, 0.2) !important;
+  transform: translateY(-2px);
+}
+
+/* Si hay contenido que necesita scroll horizontal, usar un wrapper interno */
+.venta-main .table-responsive,
+.venta-main .accordion {
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+/* Acordeones en reembolsos - igual que ventas */
+.venta-main .accordion {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
   overflow-x: auto;
   overflow-y: hidden;
-  margin: 0 auto;
+  padding-bottom: 8px; /* Espacio para la barra de scroll */
+  background: transparent;
+}
+
+/* Asegurar que los acordeones mantengan su ancho completo */
+.venta-main .accordion-item {
+  min-width: max-content;
+}
+
+.venta-main .accordion-header .d-flex {
+  min-width: max-content;
+}
+
+.venta-main .accordion-button {
+  min-width: max-content;
+}
+
+.venta-main .accordion-button span {
+  flex-shrink: 0;
+}
+
+/* Tablas dentro de acordeones en reembolsos - con scroll horizontal */
+.venta-main .accordion .table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  margin: 0;
   padding: 0;
+  -webkit-overflow-scrolling: touch; /* Scroll suave en iOS */
+}
+
+.venta-main .accordion .table {
+  width: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+  table-layout: fixed;
+  min-width: 600px; /* Ancho mínimo para mantener estructura */
+}
+
+.venta-main .accordion .table th,
+.venta-main .accordion .table td {
+  word-break: break-word;
+  white-space: normal;
+  padding: 0.5rem 0.3rem;
+  vertical-align: middle;
+  text-align: center;
+}
+
+/* Contenido del acordeón - igual que ventas */
+.venta-main .accordion .accordion-body {
+  padding: 1rem;
+}
+
+.venta-main .accordion .accordion-body .row {
+  margin: 0;
+}
+
+.venta-main .accordion .accordion-body .col-md-8,
+.venta-main .accordion .accordion-body .col-md-4 {
+  padding: 0.5rem;
+}
+
+/* Mejorar la tabla de detalles - igual que ventas */
+.accordion-body .table {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px 0 rgba(106,17,203,0.06);
+}
+
+/* Tablas dentro de acordeones en reembolsos - igual que ventas */
+.venta-main .accordion .table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  margin: 0;
+  padding: 0;
+  -webkit-overflow-scrolling: touch; /* Scroll suave en iOS */
+}
+
+.venta-main .accordion .table {
+  width: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+  table-layout: fixed;
+  min-width: 600px; /* Ancho mínimo para mantener estructura */
+}
+
+.venta-main .accordion .table th,
+.venta-main .accordion .table td {
+  word-break: break-word;
+  white-space: normal;
+  padding: 0.5rem 0.3rem;
+  vertical-align: middle;
+  text-align: center;
+}
+
+/* Anchos de columnas simplificados */
+.venta-main .accordion .table th:nth-child(1),
+.venta-main .accordion .table td:nth-child(1) { 
+  width: 25%; 
+} /* Producto */
+.venta-main .accordion .table th:nth-child(2),
+.venta-main .accordion .table td:nth-child(2) { 
+  width: 20%; 
+} /* Código SKU */
+.venta-main .accordion .table th:nth-child(3),
+.venta-main .accordion .table td:nth-child(3) { 
+  width: 15%; 
+} /* Cantidad */
+.venta-main .accordion .table th:nth-child(4),
+.venta-main .accordion .table td:nth-child(4) { 
+  width: 20%; 
+} /* Precio unitario */
+.venta-main .accordion .table th:nth-child(5),
+.venta-main .accordion .table td:nth-child(5) { 
+  width: 20%; 
+} /* Subtotal */
+
+/* Asegurar que las tablas mantengan su estructura */
+.venta-main .accordion .table th,
+.venta-main .accordion .table td {
+  border: 1px solid #dee2e6;
+  vertical-align: middle;
+  text-align: center;
+}
+
+/* Línea vertical separadora antes de la columna Subtotal - baja hasta el final (igual que acordeones) */
+.venta-main .accordion .unified-table thead th:nth-child(5),
+.venta-main .accordion .unified-table tbody td:nth-child(5) {
+  border-left: 1px solid #dee2e6 !important;
+}
+
+/* Asegurar que la línea continúe en todas las filas del tbody */
+.venta-main .accordion .unified-table tbody tr td:nth-child(5) {
+  border-left: 1px solid #dee2e6 !important;
+}
+
+/* Aplicar borde también a la celda del precio total en tfoot */
+.venta-main .accordion .unified-table tfoot tr th.text-center:last-child,
+.venta-main .accordion .unified-table tfoot tr th:last-child {
+  border-left: 1px solid #dee2e6 !important;
+}
+
+/* Agregar padding-right a la celda que contiene "Total reembolso:" para separarla de la línea */
+.venta-main .accordion .unified-table tfoot tr th.text-end {
+  padding-right: 1.5rem !important;
+}
+
+/* Scroll suave para tablas en móviles - igual que ventas */
+.venta-main .accordion .table-responsive::-webkit-scrollbar {
+  height: 6px;
+}
+
+.venta-main .accordion .table-responsive::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.venta-main .accordion .table-responsive::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.venta-main .accordion .table-responsive::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* Contenido del acordeón - igual que ventas */
+.venta-main .accordion .accordion-body {
+  padding: 1rem;
+}
+
+.venta-main .accordion .accordion-body .row {
+  margin: 0;
+}
+
+.venta-main .accordion .accordion-body .col-md-8,
+.venta-main .accordion .accordion-body .col-md-4 {
+  padding: 0.5rem;
+}
+
+/* Badges de cantidad con bordes redondeados - igual que ventas */
+.venta-main .badge.bg-secondary.rounded-pill {
+  border-radius: 50rem !important;
+  padding: 0.5em 0.75em !important;
+}
+
+/* Forzar color negro en el enlace del número de venta - máxima especificidad */
+.venta-main .accordion .card.bg-light .card-body a,
+.venta-main .accordion .card.bg-light .card-body a[href*="editar_venta"],
+.venta-main .accordion .card.bg-light .card-body a.text-dark,
+.venta-main .accordion .card.bg-light .card-body a:hover,
+.venta-main .accordion .card.bg-light .card-body a:visited,
+.venta-main .accordion .card.bg-light .card-body a:active,
+.venta-main .accordion .card.bg-light .card-body a:focus {
+  color: #212529 !important;
+}
+
+.venta-main .accordion .card.bg-light .card-body a i,
+.venta-main .accordion .card.bg-light .card-body a i.bi-receipt {
+  color: #212529 !important;
+}
+
+.venta-main .accordion .card.bg-light .card-body a span {
+  color: #212529 !important;
+}
+
+/* Estilos para action-bar, table-info y paginación - igual que tablas unificadas */
+.venta-main .action-bar {
+  margin-bottom: 1rem;
+}
+
+.venta-main .table-info {
+  font-size: 0.875rem;
+  color: #6c757d;
+}
+
+.venta-main .table-info .text-muted {
+  color: #6c757d !important;
+}
+
+/* Estilos para selector "Mostrar" - igual que tablas unificadas */
+.venta-main select[name="mostrar"],
+.venta-main select[name="mostrar"].form-select,
+.venta-main select[name="mostrar"].form-select-sm {
+  display: inline-block !important;
+  width: auto !important;
+  min-width: 65px !important;
+  padding: 0.4rem 1.75rem 0.4rem 0.6rem !important;
+  font-size: 0.9rem !important;
+  font-weight: 400 !important;
+  color: #495057 !important;
+  background-color: #fff !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.5rem center !important;
+  background-size: 16px 12px !important;
+  border: 1px solid #d0d0d0 !important;
+  border-radius: 0.375rem !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  transition: border-color 0.15s ease-in-out !important;
+  line-height: 1.5 !important;
+}
+
+.venta-main select[name="mostrar"]::-ms-expand {
+  display: none !important;
+}
+
+.venta-main select[name="mostrar"]:hover {
+  border-color: #adb5bd !important;
+}
+
+.venta-main select[name="mostrar"]:focus {
+  border-color: #86b7fe !important;
+  outline: 0 !important;
+  box-shadow: 0 0 0 0.15rem rgba(13, 110, 253, 0.1) !important;
+}
+
+/* Estilos para paginación - diseño con botones separados */
+.venta-main .pagination {
+  margin-bottom: 0 !important;
+  gap: 6px !important;
+  border: none !important;
+  background: transparent !important;
+  display: inline-flex !important;
+  overflow: visible !important;
+}
+
+.venta-main .pagination .page-item {
+  margin: 0 !important;
+}
+
+.venta-main .pagination .page-link {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  max-width: 34px !important;
+  max-height: 34px !important;
+  border-radius: 6px !important;
+  background-color: #e9ecef !important;
+  color: #495057 !important;
+  border: 1px solid #ced4da !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-family: var(--bs-font-sans-serif) !important;
+  font-size: 0.9rem !important;
+  font-weight: 500 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+  user-select: auto !important;
+  text-align: center !important;
+  line-height: 1 !important;
+  position: relative !important;
+}
+
+.venta-main .pagination .page-link i {
+  display: inline-flex !important;
+  font-size: 0.9rem !important;
+  color: inherit !important;
+}
+
+.venta-main .pagination .page-item:not(.active):not(.disabled) .page-link:hover {
+  color: #495057 !important;
+  background-color: #dee2e6 !important;
+  border-color: #adb5bd !important;
+  z-index: 2 !important;
+}
+
+.venta-main .pagination .page-item.active .page-link {
+  background-color: #6c757d !important;
+  border-color: #6c757d !important;
+  color: #fff !important;
+  z-index: 3 !important;
+  font-weight: 500 !important;
+}
+
+.venta-main .pagination .page-item.active .page-link:hover {
+  background-color: #5c636a !important;
+  border-color: #5c636a !important;
+  color: #fff !important;
+}
+
+.venta-main .pagination .page-item.disabled .page-link {
+  color: #6c757d !important;
+  opacity: 0.5 !important;
+  cursor: not-allowed !important;
+  background-color: #e9ecef !important;
+  border: 1px solid #ced4da !important;
+  pointer-events: none !important;
+}
+
+.venta-main .pagination .page-item.disabled .page-link i {
+  color: #6c757d !important;
+}
+
+.venta-main .pagination .page-link span {
+  display: inline !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+}
+
+/* Estilos para panel de filtros - igual que productos */
+.filter-panel-overlay {
+  position: fixed;
+  top: 64px;
+  left: 280px;
+  right: 0;
+  bottom: 0;
+  width: calc(100vw - 280px);
+  height: calc(100vh - 64px);
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 10050 !important;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+  display: none;
+}
+
+.filter-panel-overlay.active {
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: block !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+}
+
+.filter-panel {
+  position: fixed;
+  top: 0;
+  right: -40%;
+  width: 40%;
+  max-width: 380px;
+  height: 100vh;
+  background-color: #fff;
+  box-shadow: -2px 0 10px rgba(0, 0, 0, 0.1);
+  z-index: 10060 !important;
+  transition: right 0.3s ease;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  overflow-x: hidden;
+  border-radius: 1rem 0 0 1rem;
+}
+
+.filter-panel.active {
+  right: 0;
+  display: flex !important;
+}
+
+.filter-panel-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.filter-panel-title {
+  margin: 0;
+  color: #222;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.filter-panel-body {
+  flex: 1;
+  padding: 1rem 1.5rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
+.filter-panel-footer {
+  padding: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+  background-color: #fff;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+}
+
+.filter-section {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+  background-color: #fff;
+  overflow: hidden;
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
+.filter-section-header {
+  padding: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.2s;
+}
+
+.filter-section-header:hover {
+  background-color: #f8f9fa;
+}
+
+.filter-section-title {
+  font-weight: 600;
+  color: #222;
+  font-size: 0.95rem;
+}
+
+.filter-section-icon {
+  color: #6b7280;
+  font-size: 0.875rem;
+  transition: transform 0.2s;
+}
+
+.filter-section-content {
+  padding: 0 1rem 1rem 1rem;
+  max-height: 400px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
+.filter-options-list {
+  max-height: 300px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
+.filter-group-header {
+  font-weight: 600;
+  color: #374151;
+  font-size: 0.875rem;
+  padding: 0.5rem 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.2s;
+  border-radius: 0.25rem;
+  padding-left: 0.5rem;
+  margin-left: -0.5rem;
+  margin-right: -0.5rem;
+}
+
+.filter-option:hover {
+  background-color: #f9fafb;
+}
+
+.filter-option input[type="radio"],
+.filter-option input[type="checkbox"] {
+  margin-right: 0.75rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  cursor: pointer;
+  accent-color: #3b82f6;
+}
+
+.filter-option span {
+  color: #374151;
+  font-size: 0.875rem;
+  flex: 1;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+/* Estilos para el rango personalizado de fechas */
+.filter-section-content .d-flex {
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+}
+
+.filter-section-content input[type="date"] {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+}
+
+/* Estilos para el botón de filtros */
+#filterBtn {
+  transition: all 0.15s ease-in-out !important;
+}
+
+#filterBtn:hover {
+  transform: translateY(-1px) !important;
+  background-color: transparent !important;
+  border-color: #0d6efd !important;
+  color: #0d6efd !important;
+}
+
+#filterBtn:active {
+  transform: scale(0.95) !important;
+}
+
+/* Responsive para overlay */
+@media (max-width: 768px) {
+  .filter-panel-overlay {
+    top: 64px !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: calc(100vh - 64px) !important;
+  }
+  
+  .filter-panel {
+    width: 100%;
+    right: -100%;
+    border-radius: 0;
+  }
+  
+  .filter-panel.active {
+    right: 0;
+  }
 }
 @media (max-width: 480px) {
-  .compra-main .accordion .table {
+  .venta-main .accordion .table {
     font-size: 0.7rem;
     width: 100%;
     table-layout: fixed;
     min-width: 450px;
   }
-  .compra-main .accordion .table th,
-  .compra-main .accordion .table td {
+  .venta-main .accordion .table th,
+  .venta-main .accordion .table td {
     padding: 0.2rem 0.1rem;
     font-size: 0.65rem;
     word-break: break-word;
     white-space: normal;
   }
-  .compra-main .accordion .table-responsive {
+  .venta-main .accordion .table-responsive {
     margin: 0;
     padding: 0;
     width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .compra-main .accordion .accordion-body {
+  .venta-main .accordion .accordion-body {
     padding: 0.3rem;
   }
-  .compra-main .accordion .row {
+  .venta-main .accordion .row {
     margin: 0;
   }
-  .compra-main .accordion .col-md-8,
-  .compra-main .accordion .col-md-4 {
+  .venta-main .accordion .col-md-8,
+  .venta-main .accordion .col-md-4 {
     padding: 0.3rem;
   }
 }
 
-/* Refuerzo para acordeón y tabla igual que compras */
-.compra-main .accordion {
+/* Refuerzo para acordeón y tabla igual que ventas */
+.venta-main .accordion {
   width: 100%;
   margin-left: auto;
   margin-right: auto;
   overflow-x: auto;
   overflow-y: hidden;
   padding-bottom: 8px;
+  background: transparent;
 }
 /* Estas reglas ya están definidas arriba con media queries correctas */
 @media (max-width: 600px) {
@@ -637,34 +1331,34 @@
   }
 }
 @media (max-width: 480px) {
-  .compra-main .accordion .table {
+  .venta-main .accordion .table {
     font-size: 0.7rem;
     width: 100%;
     table-layout: fixed;
     min-width: 450px;
   }
-  .compra-main .accordion .table th,
-  .compra-main .accordion .table td {
+  .venta-main .accordion .table th,
+  .venta-main .accordion .table td {
     padding: 0.2rem 0.1rem;
     font-size: 0.65rem;
     word-break: break-word;
     white-space: normal;
   }
-  .compra-main .accordion .table-responsive {
+  .venta-main .accordion .table-responsive {
     margin: 0;
     padding: 0;
     width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .compra-main .accordion .accordion-body {
+  .venta-main .accordion .accordion-body {
     padding: 0.3rem;
   }
-  .compra-main .accordion .row {
+  .venta-main .accordion .row {
     margin: 0;
   }
-  .compra-main .accordion .col-md-8,
-  .compra-main .accordion .col-md-4 {
+  .venta-main .accordion .col-md-8,
+  .venta-main .accordion .col-md-4 {
     padding: 0.3rem;
   }
 }
@@ -709,11 +1403,383 @@
     margin-right: 1.5rem !important;
   }
 }
+
+/* Estilos de modo oscuro para paginación - diseño con botones separados */
+[data-theme="dark"] .venta-main .pagination .page-link {
+  background-color: #343a40 !important;
+  color: #e9ecef !important;
+  border-color: #495057 !important;
+}
+
+[data-theme="dark"] .venta-main .pagination .page-link i {
+  color: #e9ecef !important;
+}
+
+[data-theme="dark"] .venta-main .pagination .page-item:not(.active):not(.disabled) .page-link:hover {
+  background-color: #495057 !important;
+  color: #e9ecef !important;
+  border-color: #6c757d !important;
+}
+
+[data-theme="dark"] .venta-main .pagination .page-item.active .page-link {
+  background-color: #e9ecef !important;
+  border-color: #e9ecef !important;
+  color: #212529 !important;
+}
+
+[data-theme="dark"] .venta-main .pagination .page-item.disabled .page-link {
+  background-color: #343a40 !important;
+  border-color: #495057 !important;
+  color: #6c757d !important;
+  opacity: 1 !important;
+}
+
+[data-theme="dark"] .venta-main .pagination .page-item.disabled .page-link i {
+  color: #6c757d !important;
+}
+
+[data-theme="dark"] .venta-main .table-info {
+  color: #adb5bd !important;
+}
+
+[data-theme="dark"] .venta-main .table-info .text-muted,
+[data-theme="dark"] .venta-main .table-info span.text-muted,
+[data-theme="dark"] .venta-main .table-info label,
+[data-theme="dark"] .venta-main .table-info label span.text-muted {
+  color: #adb5bd !important;
+}
+
+[data-theme="dark"] .venta-main select[name="mostrar"],
+[data-theme="dark"] .venta-main select[name="mostrar"].form-select,
+[data-theme="dark"] .venta-main select[name="mostrar"].form-select-sm {
+  background-color: #2d2d2d !important;
+  color: #e9ecef !important;
+  border-color: #495057 !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23e9ecef' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.5rem center !important;
+  background-size: 16px 12px !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+}
+
+[data-theme="dark"] .venta-main select[name="mostrar"]:hover,
+[data-theme="dark"] .venta-main select[name="mostrar"].form-select:hover,
+[data-theme="dark"] .venta-main select[name="mostrar"].form-select-sm:hover {
+  border-color: #6c757d !important;
+}
+
+[data-theme="dark"] .venta-main select[name="mostrar"]:focus,
+[data-theme="dark"] .venta-main select[name="mostrar"].form-select:focus,
+[data-theme="dark"] .venta-main select[name="mostrar"].form-select-sm:focus {
+  border-color: #86b7fe !important;
+}
+
+/* Modo oscuro para reembolsos - igual que ventas */
+[data-theme="dark"] .accordion-button {
+  color: #e0e0e0 !important;
+}
+
+[data-theme="dark"] .accordion-button .fw-bold,
+[data-theme="dark"] .accordion-button span.fw-bold,
+[data-theme="dark"] .venta-main .accordion-button .fw-bold,
+[data-theme="dark"] .venta-main .accordion-button span.fw-bold {
+  color: #6a11cb !important;
+}
+
+[data-theme="dark"] .accordion-button .fw-bold *:not(.bi-receipt):not(.bi-arrow-return-left),
+[data-theme="dark"] .accordion-button span.fw-bold *:not(.bi-receipt):not(.bi-arrow-return-left),
+[data-theme="dark"] .venta-main .accordion-button .fw-bold *:not(.bi-receipt):not(.bi-arrow-return-left),
+[data-theme="dark"] .venta-main .accordion-button span.fw-bold *:not(.bi-receipt):not(.bi-arrow-return-left) {
+  color: inherit !important;
+}
+
+[data-theme="dark"] .accordion-button .bi-receipt,
+[data-theme="dark"] .venta-main .accordion-button .bi-receipt,
+[data-theme="dark"] .accordion-button span.fw-bold .bi-receipt,
+[data-theme="dark"] .accordion-button .fw-bold .bi-receipt,
+[data-theme="dark"] .accordion-button .bi-arrow-return-left,
+[data-theme="dark"] .accordion-button span.fw-bold .bi-arrow-return-left {
+  color: #2575fc !important;
+}
+
+[data-theme="dark"] .venta-main .accordion .table {
+  background: #2d2d2d;
+  color: #e0e0e0;
+}
+
+[data-theme="dark"] .venta-main .accordion .table th {
+  background: #3a3a3a;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .venta-main .accordion .table td {
+  background: #2d2d2d;
+  color: #e0e0e0;
+  border-color: #404040;
+}
+
+[data-theme="dark"] .venta-main .accordion .accordion-body {
+  color: #e0e0e0;
+}
+
+[data-theme="dark"] .venta-main .accordion .card {
+  background: #2d2d2d;
+  border-color: #404040;
+}
+
+/* Forzar color blanco en el enlace del número de venta en modo oscuro */
+[data-theme="dark"] .venta-main .accordion .card.bg-light .card-body a,
+[data-theme="dark"] .venta-main .accordion .card.bg-light .card-body a[href*="editar_venta"],
+[data-theme="dark"] .venta-main .accordion .card.bg-light .card-body a.text-dark,
+[data-theme="dark"] .venta-main .accordion .card.bg-light .card-body a:hover,
+[data-theme="dark"] .venta-main .accordion .card.bg-light .card-body a:visited,
+[data-theme="dark"] .venta-main .accordion .card.bg-light .card-body a:active,
+[data-theme="dark"] .venta-main .accordion .card.bg-light .card-body a:focus {
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .venta-main .accordion .card.bg-light .card-body a i,
+[data-theme="dark"] .venta-main .accordion .card.bg-light .card-body a i.bi-receipt {
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .venta-main .accordion .card.bg-light .card-body a span {
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .venta-main .accordion .card-body {
+  background: #2d2d2d;
+  color: #e0e0e0;
+}
+
+[data-theme="dark"] .venta-main .accordion .accordion-body h6.text-primary {
+  color: #60a5fa !important;
+}
+
+[data-theme="dark"] .venta-main .accordion .accordion-body h6.text-primary i {
+  color: #60a5fa !important;
+}
+
+/* Iconos en negro en los botones de acciones - modo claro */
+.btn-group .btn:not(.btn-back) i,
+.unified-table .btn-group .btn i {
+  color: #000 !important;
+}
+
+/* Iconos en blanco en modo oscuro */
+[data-theme="dark"] .btn-group .btn:not(.btn-back) i,
+[data-theme="dark"] .unified-table .btn-group .btn i {
+  color: #fff !important;
+}
+
+/* Estilos para modo oscuro del panel de filtros */
+[data-theme="dark"] .filter-panel {
+  background-color: #282828 !important;
+  box-shadow: -2px 0 10px rgba(0, 0, 0, 0.3) !important;
+}
+
+[data-theme="dark"] .filter-panel-header {
+  background-color: #323232 !important;
+  border-color: #444 !important;
+}
+
+[data-theme="dark"] .filter-panel-footer {
+  background-color: #282828 !important;
+  border-top: 1px solid #444 !important;
+}
+
+[data-theme="dark"] .filter-panel-title,
+[data-theme="dark"] .filter-section-title,
+[data-theme="dark"] .filter-option span {
+  color: #fff !important;
+}
+
+[data-theme="dark"] .filter-section {
+  background-color: #282828 !important;
+  border-color: #444 !important;
+}
+
+[data-theme="dark"] .filter-section-header:hover {
+  background-color: #323232 !important;
+}
+
+[data-theme="dark"] .filter-option:hover {
+  background-color: #323232 !important;
+}
+
+[data-theme="dark"] .filter-group-header {
+  color: #fff !important;
+}
+
+[data-theme="dark"] .filter-panel-header .text-primary {
+  color: #60a5fa !important;
+}
+
+[data-theme="dark"] .filter-panel-header .btn-close {
+  filter: brightness(0) invert(1) !important;
+}
 </style>
 {% endblock %}
 
-{% block extra_js %}
+{% block extra_scripts %}
+{{ block.super }}
 <script>
+// Función para actualizar badge de filtros
+function updateFilterBadge() {
+  const filterCount = document.getElementById('filterCount');
+  if (!filterCount) return;
+  
+  // Contar checkboxes de estado marcados en el formulario
+  const estadosMarcados = document.querySelectorAll('#filterForm input[name="filter_estado"]:checked');
+  const cantidadEstados = estadosMarcados.length;
+  
+  // Contar si hay fechas en los inputs del formulario
+  const fechaInicioInput = document.getElementById('fecha-inicio-custom');
+  const fechaFinInput = document.getElementById('fecha-fin-custom');
+  const tieneFechaInicio = fechaInicioInput && fechaInicioInput.value ? 1 : 0;
+  const tieneFechaFin = fechaFinInput && fechaFinInput.value ? 1 : 0;
+  const tieneFiltroFecha = tieneFechaInicio || tieneFechaFin ? 1 : 0;
+  
+  const totalFilters = tieneFiltroFecha + cantidadEstados;
+  
+  filterCount.textContent = `(${totalFilters})`;
+}
+
+// Función para abrir/cerrar panel de filtros
+function toggleFilterPanel() {
+  const panel = document.getElementById('filterPanel');
+  const overlay = document.getElementById('filterOverlay');
+  
+  if (panel && overlay) {
+    const isActive = panel.classList.contains('active');
+    
+    if (isActive) {
+      // Cerrar panel
+      panel.classList.remove('active');
+      overlay.classList.remove('active');
+      document.body.style.overflow = '';
+      setTimeout(() => {
+        panel.style.display = 'none';
+        overlay.style.display = 'none';
+      }, 300);
+    } else {
+      // Abrir panel
+      overlay.style.display = 'block';
+      panel.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+      
+      overlay.style.zIndex = '10050';
+      overlay.style.opacity = '1';
+      overlay.style.visibility = 'visible';
+      overlay.style.backdropFilter = 'blur(4px)';
+      overlay.style.webkitBackdropFilter = 'blur(4px)';
+      panel.style.zIndex = '10060';
+      
+      setTimeout(() => {
+        overlay.classList.add('active');
+        panel.classList.add('active');
+      }, 10);
+    }
+  }
+}
+
+// Función para toggle de secciones
+function toggleFilterSection(sectionName) {
+  const content = document.getElementById(`${sectionName}-content`);
+  const icon = document.getElementById(`${sectionName}-icon`);
+  
+  if (content && icon) {
+    const isOpen = content.style.display !== 'none';
+    
+    if (isOpen) {
+      content.style.display = 'none';
+      icon.classList.remove('bi-chevron-up');
+      icon.classList.add('bi-chevron-down');
+    } else {
+      content.style.display = 'block';
+      icon.classList.remove('bi-chevron-down');
+      icon.classList.add('bi-chevron-up');
+    }
+  }
+}
+
+// Función para establecer rangos de fechas predefinidos
+function setDateRange(range) {
+  const fechaInicioInput = document.getElementById('fecha-inicio-custom');
+  const fechaFinInput = document.getElementById('fecha-fin-custom');
+  const hoy = new Date();
+  let fechaInicio = new Date();
+  let fechaFin = new Date();
+  
+  // Desmarcar todos los radio buttons
+  document.querySelectorAll('input[name="date_range"]').forEach(radio => {
+    radio.checked = false;
+  });
+  
+  // Marcar el seleccionado
+  const selectedRadio = document.getElementById(`date-${range}`);
+  if (selectedRadio) {
+    selectedRadio.checked = true;
+  }
+  
+  switch(range) {
+    case 'hoy':
+      fechaInicio = new Date(hoy);
+      fechaFin = new Date(hoy);
+      break;
+    case 'ultimos_7':
+      fechaInicio.setDate(hoy.getDate() - 7);
+      fechaFin = new Date(hoy);
+      break;
+    case 'ultimos_30':
+      fechaInicio.setDate(hoy.getDate() - 30);
+      fechaFin = new Date(hoy);
+      break;
+    case 'ultimos_90':
+      fechaInicio.setDate(hoy.getDate() - 90);
+      fechaFin = new Date(hoy);
+      break;
+    case 'ultimos_180':
+      fechaInicio.setDate(hoy.getDate() - 180);
+      fechaFin = new Date(hoy);
+      break;
+    case 'ultimo_ano':
+      fechaInicio.setDate(hoy.getDate() - 365);
+      fechaFin = new Date(hoy);
+      break;
+  }
+  
+  // Formatear fechas como YYYY-MM-DD
+  const formatDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+  
+  if (fechaInicioInput) {
+    fechaInicioInput.value = formatDate(fechaInicio);
+  }
+  if (fechaFinInput) {
+    fechaFinInput.value = formatDate(fechaFin);
+  }
+  
+  updateFilterBadge();
+}
+
+// Hacer funciones globales
+window.toggleFilterPanel = toggleFilterPanel;
+window.toggleFilterSection = toggleFilterSection;
+window.setDateRange = setDateRange;
+window.updateFilterBadge = updateFilterBadge;
+
+console.log('Funciones de filtros definidas:', {
+  toggleFilterPanel: typeof toggleFilterPanel,
+  windowToggleFilterPanel: typeof window.toggleFilterPanel
+});
+
 // Función para mostrar mensaje con botón deshacer (igual que en ventas)
 function mostrarMensajeConDeshacer(mensaje, reembolsoId) {
   console.log('Mostrando mensaje con deshacer:', mensaje, reembolsoId);
@@ -725,42 +1791,44 @@ function mostrarMensajeConDeshacer(mensaje, reembolsoId) {
     notificationContainer.id = 'notification-container';
     notificationContainer.style.cssText = `
       position: fixed;
-      top: 20px;
-      right: 20px;
+      top: 16px;
+      right: 16px;
       z-index: 9999;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      max-width: 350px;
+      gap: 8px;
+      max-width: 320px;
     `;
     document.body.appendChild(notificationContainer);
   }
   
-  // Crear la notificación con botón deshacer
+  // Crear la notificación con botón deshacer (diseño minimalista)
   const notification = document.createElement('div');
   notification.className = 'notification';
   notification.style.cssText = `
-    background: #dc3545;
-    color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    background: #f8d7da;
+    color: #721c24;
+    padding: 10px 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid #f5c2c7;
     transform: translateX(400px);
     transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     position: relative;
     overflow: hidden;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 13px;
   `;
   
-  // Agregar barra de progreso
+  // Agregar barra de progreso (más sutil)
   const progressBar = document.createElement('div');
   progressBar.style.cssText = `
     position: absolute;
     bottom: 0;
     left: 0;
-    height: 3px;
-    background: rgba(255,255,255,0.3);
+    height: 2px;
+    background: rgba(114, 28, 36, 0.2);
     width: 100%;
     transform: scaleX(1);
     transform-origin: left;
@@ -769,23 +1837,23 @@ function mostrarMensajeConDeshacer(mensaje, reembolsoId) {
   
   notification.appendChild(progressBar);
   
-  // Contenido de la notificación con botón deshacer
+  // Contenido de la notificación con botón deshacer (aunque los reembolsos no se pueden restaurar, el botón muestra un mensaje)
   notification.innerHTML += `
-    <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
       <div style="flex: 1;">
-        <div style="font-size: 16px; font-weight: 600; margin-bottom: 8px; text-align: center;">
+        <div style="font-size: 13px; font-weight: 400; margin-bottom: 6px; text-align: center; line-height: 1.4;">
           ${mensaje}
         </div>
         <div style="text-align: center;">
           <button id="btnDeshacerEliminacion" 
-                  onclick="restaurarReembolso(${reembolsoId}, this)" 
-                  style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; transition: all 0.2s; font-weight: 500;">
+                  onclick="alert('Los reembolsos no se pueden restaurar una vez eliminados.'); this.parentElement.parentElement.parentElement.remove();" 
+                  style="background: rgba(114, 28, 36, 0.1); border: 1px solid rgba(114, 28, 36, 0.2); color: #721c24; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; transition: all 0.2s; font-weight: 400;">
             Deshacer
           </button>
         </div>
       </div>
       <button onclick="this.parentElement.parentElement.remove()" 
-              style="background: none; border: none; color: white; font-size: 18px; cursor: pointer; padding: 0; margin-left: 12px; opacity: 0.7; transition: opacity 0.2s;">
+              style="background: none; border: none; color: #721c24; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
         ×
       </button>
     </div>
@@ -837,8 +1905,17 @@ function restaurarReembolso(reembolsoId, button) {
   button.textContent = 'Restaurando...';
   button.style.opacity = '0.7';
   
-  // Enviar petición para restaurar
-  fetch(`/ventas/reembolsos/restaurar/${reembolsoId}/`, {
+  // Los reembolsos no se pueden restaurar porque se eliminan físicamente
+  // Esta funcionalidad no está disponible
+  mostrarMensajeEnPagina('Los reembolsos no se pueden restaurar una vez eliminados.', 'warning');
+  
+  // Restaurar botón
+  button.disabled = false;
+  button.textContent = 'Restaurar';
+  button.style.opacity = '1';
+  
+  /* Función deshabilitada - Los reembolsos no tienen soft delete
+  fetch(`/venta/reembolsos/restaurar/${reembolsoId}/`, {
     method: 'POST',
     headers: {
       'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
@@ -916,16 +1993,8 @@ function restaurarReembolso(reembolsoId, button) {
       button.textContent = 'Deshacer';
       button.style.opacity = '1';
     }
-  })
-  .catch(error => {
-    console.error('Error:', error);
-    alert('Error al restaurar el reembolso');
-    
-    // Restaurar botón
-    button.disabled = false;
-    button.textContent = 'Deshacer';
-    button.style.opacity = '1';
   });
+  */
 }
 
 // Función para agregar reembolso restaurado a la tabla
@@ -968,7 +2037,7 @@ function agregarReembolsoATabla(reembolsoData, ventaEstado = null) {
       <div id="collapse${reembolsoData.id_reembolso}" class="accordion-collapse collapse" aria-labelledby="heading${reembolsoData.id_reembolso}" data-bs-parent="#reembolsosAccordion">
         <div class="accordion-body px-4 py-4">
           <div class="row">
-            <div class="col-md-8">
+            <div class="col-12 col-md-8">
               <h6 class="fw-bold text-primary mb-3"><i class="bi bi-box-seam me-2"></i>Productos reembolsados</h6>
               <div class="table-responsive">
                 <table class="table table-bordered align-middle text-center mb-0" style="width: 100%;">
@@ -999,7 +2068,7 @@ function agregarReembolsoATabla(reembolsoData, ventaEstado = null) {
                 </table>
               </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-12 col-md-4">
               <h6 class="fw-bold text-primary mb-3"><i class="bi bi-info-circle me-2"></i>Información del reembolso</h6>
               <div class="card bg-light">
                 <div class="card-body px-4 py-3">
@@ -1080,8 +2149,23 @@ function agregarReembolsoATabla(reembolsoData, ventaEstado = null) {
 function actualizarTablaReembolsos(reembolsoId, ventaEstado = null) {
   console.log('Actualizando tabla de reembolsos, eliminando reembolso:', reembolsoId, 'Estado venta:', ventaEstado);
   
+  // Validar que reembolsoId sea un número válido
+  if (!reembolsoId || isNaN(reembolsoId)) {
+    console.error('ID de reembolso inválido:', reembolsoId);
+    window.location.reload();
+    return;
+  }
+  
   // Buscar el acordeón del reembolso eliminado
-  const acordeonItem = document.querySelector(`#heading${reembolsoId}`).closest('.accordion-item');
+  const headingElement = document.querySelector('#heading' + reembolsoId);
+  if (!headingElement) {
+    console.log('No se encontró el elemento heading para el reembolso:', reembolsoId);
+    // Recargar la página si no se encuentra el elemento
+    window.location.reload();
+    return;
+  }
+  
+  const acordeonItem = headingElement.closest('.accordion-item');
   
   if (acordeonItem) {
     // Ocultar el acordeón con animación
@@ -1163,50 +2247,51 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
     document.body.appendChild(notificationContainer);
   }
   
-  // Crear la notificación
+  // Crear la notificación (diseño minimalista y pequeño)
   const notification = document.createElement('div');
   notification.className = 'notification';
-  const bgColor = tipo === 'success' ? '#198754' : '#dc3545';
   notification.style.cssText = `
-    background: ${bgColor};
-    color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    background: ${tipo === 'danger' ? '#f8d7da' : '#d1e7dd'};
+    color: ${tipo === 'danger' ? '#721c24' : '#0f5132'};
+    padding: 10px 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid ${tipo === 'danger' ? '#f5c2c7' : '#badbcc'};
     transform: translateX(400px);
     transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     position: relative;
     overflow: hidden;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 13px;
   `;
   
-  // Agregar barra de progreso
+  // Agregar barra de progreso (más sutil)
   const progressBar = document.createElement('div');
   progressBar.style.cssText = `
     position: absolute;
     bottom: 0;
     left: 0;
-    height: 3px;
-    background: rgba(255,255,255,0.3);
+    height: 2px;
+    background: ${tipo === 'danger' ? 'rgba(114, 28, 36, 0.2)' : 'rgba(15, 81, 50, 0.2)'};
     width: 100%;
     transform: scaleX(1);
     transform-origin: left;
-    transition: transform 5s linear;
+    transition: transform 3s linear;
   `;
   
   notification.appendChild(progressBar);
   
-  // Contenido de la notificación
+  // Contenido de la notificación (minimalista)
   notification.innerHTML += `
-    <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
       <div style="flex: 1;">
-        <div style="font-size: 16px; font-weight: 600; text-align: center;">
+        <div style="font-size: 13px; font-weight: 400; text-align: center; line-height: 1.4;">
           ${mensaje}
         </div>
       </div>
       <button onclick="this.parentElement.parentElement.remove()" 
-              style="background: none; border: none; color: white; font-size: 18px; cursor: pointer; padding: 0; margin-left: 12px; opacity: 0.7; transition: opacity 0.2s;">
+              style="background: none; border: none; color: ${tipo === 'danger' ? '#721c24' : '#0f5132'}; font-size: 16px; cursor: pointer; padding: 0; opacity: 0.5; transition: opacity 0.2s; flex-shrink: 0; line-height: 1;">
         ×
       </button>
     </div>
@@ -1225,7 +2310,7 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
     progressBar.style.transform = 'scaleX(0)';
   }, 100);
   
-  // Auto-remover después de 5 segundos
+  // Auto-remover después de 3 segundos
   setTimeout(() => {
     if (notification.parentElement) {
       notification.style.transform = 'translateX(400px)';
@@ -1235,7 +2320,20 @@ function mostrarMensajeEnPagina(mensaje, tipo) {
         }
       }, 300);
     }
-  }, 5000);
+  }, 3000);
+  
+  // Efecto hover (más sutil)
+  notification.addEventListener('mouseenter', () => {
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 12px rgba(0,0,0,0.15)';
+    progressBar.style.transition = 'none';
+  });
+  
+  notification.addEventListener('mouseleave', () => {
+    notification.style.transform = 'translateX(0)';
+    notification.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+    progressBar.style.transition = 'transform 3s linear';
+  });
 }
 
 // Configurar el formulario de cancelar reembolso
@@ -1247,14 +2345,21 @@ document.addEventListener('DOMContentLoaded', function() {
       e.preventDefault();
       
       const formData = new FormData(this);
+      const reembolsoId = formData.get('id');
       const submitButton = this.querySelector('button[type="submit"]');
       const originalText = submitButton.innerHTML;
+      
+      // Validar que el ID existe
+      if (!reembolsoId) {
+        alert('Error: No se pudo obtener el ID del reembolso');
+        return false;
+      }
       
       // Cambiar estado del botón
       submitButton.disabled = true;
       submitButton.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Cancelando...';
       
-      fetch('/ventas/reembolsos/eliminar/' + formData.get('id') + '/', {
+      fetch('/venta/reembolsos/eliminar/' + reembolsoId + '/', {
         method: 'POST',
         body: formData,
         headers: {
@@ -1263,6 +2368,15 @@ document.addEventListener('DOMContentLoaded', function() {
       })
       .then(response => {
         console.log('Respuesta de cancelación recibida:', response);
+        // Verificar que la respuesta sea exitosa
+        if (!response.ok) {
+          throw new Error(`Error HTTP: ${response.status}`);
+        }
+        // Verificar que el contenido sea JSON
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+          throw new Error('La respuesta no es JSON');
+        }
         return response.json();
       })
       .then(data => {
@@ -1349,7 +2463,10 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 });
+
 document.addEventListener('DOMContentLoaded', function() {
+  console.log('DOMContentLoaded ejecutado - Inicializando filtros...');
+  
   // Inicializar tooltips si existen
   var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
   var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
@@ -1360,34 +2477,306 @@ document.addEventListener('DOMContentLoaded', function() {
   const cancelarReembolsoModal = document.getElementById('cancelarReembolsoModal');
   const cancelarReembolsoForm = document.getElementById('cancelarReembolsoForm');
   
-  cancelarReembolsoModal.addEventListener('show.bs.modal', function(event) {
-    const button = event.relatedTarget;
-    const reembolsoId = button.getAttribute('data-id');
-    const ventaId = button.getAttribute('data-venta');
-    const numeroReembolso = button.getAttribute('data-numero');
-    
-    // Actualizar el campo hidden con el ID correcto
-    const cancelarId = document.getElementById('cancelar-id');
-    if (cancelarId) {
-      cancelarId.value = reembolsoId;
-    }
-    
-    // Actualizar el texto del modal
-    const cancelarReembolso = document.getElementById('cancelar-reembolso');
-    const cancelarVenta = document.getElementById('cancelar-venta');
-    if (cancelarReembolso) {
-      cancelarReembolso.textContent = `#${numeroReembolso}`;
-    }
-    if (cancelarVenta) {
-      cancelarVenta.textContent = ventaId;
-    }
-    
-    // Actualizar la acción del formulario
-    if (cancelarReembolsoForm) {
-      cancelarReembolsoForm.action = `/ventas/reembolsos/eliminar/${reembolsoId}/`;
+  if (cancelarReembolsoModal) {
+    cancelarReembolsoModal.addEventListener('show.bs.modal', function(event) {
+      const button = event.relatedTarget;
+      if (!button) return;
+      const reembolsoId = button.getAttribute('data-id');
+      const ventaId = button.getAttribute('data-venta');
+      const numeroReembolso = button.getAttribute('data-numero');
+      
+      // Actualizar el campo hidden con el ID correcto
+      const cancelarId = document.getElementById('cancelar-id');
+      if (cancelarId) {
+        cancelarId.value = reembolsoId;
+      }
+      
+      // Actualizar el texto del modal
+      const cancelarReembolso = document.getElementById('cancelar-reembolso');
+      const cancelarVenta = document.getElementById('cancelar-venta');
+      if (cancelarReembolso) {
+        cancelarReembolso.textContent = `#${numeroReembolso}`;
+      }
+      if (cancelarVenta) {
+        cancelarVenta.textContent = ventaId;
+      }
+      
+      // Actualizar la acción del formulario
+      if (cancelarReembolsoForm) {
+        cancelarReembolsoForm.action = `/venta/reembolsos/eliminar/${reembolsoId}/`;
+      }
+    });
+  }
+  
+  // Inicializar badge de filtros basado en la URL
+  const filterCount = document.getElementById('filterCount');
+  if (filterCount) {
+    const urlParams = new URLSearchParams(window.location.search);
+    const fechaInicio = urlParams.get('fecha_inicio');
+    const fechaFin = urlParams.get('fecha_fin');
+    const estados = urlParams.getAll('filter_estado');
+    const tieneFiltroFecha = fechaInicio || fechaFin ? 1 : 0;
+    const totalFilters = tieneFiltroFecha + estados.length;
+    filterCount.textContent = `(${totalFilters})`;
+  }
+  
+  // Actualizar badge cuando cambien los inputs
+  updateFilterBadge();
+  
+  // Asegurar que el panel esté oculto al cargar
+  const filterPanel = document.getElementById('filterPanel');
+  const filterOverlay = document.getElementById('filterOverlay');
+  if (filterPanel) {
+    filterPanel.style.display = 'none';
+    filterPanel.classList.remove('active');
+  }
+  if (filterOverlay) {
+    filterOverlay.style.display = 'none';
+    filterOverlay.classList.remove('active');
+  }
+  
+  // Event listener para el botón de filtros
+  const filterBtn = document.getElementById('filterBtn');
+  if (filterBtn) {
+    filterBtn.addEventListener('click', toggleFilterPanel);
+  }
+  
+  // Cerrar panel al hacer clic en el botón de cerrar
+  const closeBtn = document.querySelector('.filter-panel-header .btn-close');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', toggleFilterPanel);
+  }
+  
+  // Cerrar panel al hacer clic en el overlay
+  if (filterOverlay) {
+    filterOverlay.addEventListener('click', toggleFilterPanel);
+  }
+  
+  // Event listener para la búsqueda con AJAX
+  const searchForm = document.querySelector('form[action=""]');
+  const searchInput = document.getElementById('searchReembolsos');
+  if (searchForm && searchInput) {
+    searchForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const formData = new FormData(searchForm);
+      const url = new URL(window.location.href);
+      url.search = '';
+      url.searchParams.set('page', '1');
+      
+      for (const [key, value] of formData.entries()) {
+        if (value) {
+          url.searchParams.set(key, value);
+        }
+      }
+      
+      // Hacer petición AJAX
+      fetch(url.toString(), {
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(response => response.text())
+      .then(html => {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const nuevaSeccion = doc.querySelector('#table-wrapper') || doc.querySelector('.card-body');
+        const seccionActual = document.querySelector('#table-wrapper') || document.querySelector('.card-body');
+        
+        if (nuevaSeccion && seccionActual) {
+          // Actualizar solo el contenido del table-wrapper
+          seccionActual.innerHTML = nuevaSeccion.innerHTML;
+          
+          // Actualizar URL sin recargar
+          window.history.pushState({}, '', url.toString());
+          
+          // Reinicializar tooltips y modales
+          const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+          tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+          });
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        window.location.href = url.toString();
+      });
+    });
+  }
+  
+  // Event listener para el formulario de filtros
+  const filterForm = document.getElementById('filterForm');
+  if (filterForm) {
+    filterForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const formData = new FormData(filterForm);
+      const url = new URL(window.location.href);
+      
+      // Limpiar parámetros de filtros anteriores
+      url.searchParams.delete('fecha_inicio');
+      url.searchParams.delete('fecha_fin');
+      url.searchParams.delete('filter_estado');
+      url.searchParams.set('page', '1'); // Resetear a página 1
+      
+      // Agregar nuevos filtros
+      const fechaInicio = formData.get('fecha_inicio');
+      const fechaFin = formData.get('fecha_fin');
+      const estados = formData.getAll('filter_estado');
+      
+      if (fechaInicio) {
+        url.searchParams.set('fecha_inicio', fechaInicio);
+      }
+      if (fechaFin) {
+        url.searchParams.set('fecha_fin', fechaFin);
+      }
+      
+      // Agregar estados seleccionados
+      estados.forEach(estado => {
+        if (estado) {
+          url.searchParams.append('filter_estado', estado);
+        }
+      });
+      
+      // Preservar otros parámetros
+      if (formData.get('search')) {
+        url.searchParams.set('search', formData.get('search'));
+      }
+      if (formData.get('mostrar')) {
+        url.searchParams.set('mostrar', formData.get('mostrar'));
+      }
+      if (formData.get('orden')) {
+        url.searchParams.set('orden', formData.get('orden'));
+      }
+      
+      toggleFilterPanel();
+      window.location.href = url.toString();
+    });
+  }
+  
+  // Event listener para el selector "mostrar" con AJAX
+  const mostrarSelect = document.querySelector('select[name="mostrar"]');
+  if (mostrarSelect) {
+    mostrarSelect.addEventListener('change', function() {
+      const form = this.closest('form');
+      if (form) {
+        const formData = new FormData(form);
+        const url = new URL(window.location.href);
+        url.search = '';
+        url.searchParams.set('page', '1');
+        
+        for (const [key, value] of formData.entries()) {
+          if (value) {
+            url.searchParams.set(key, value);
+          }
+        }
+        
+        // Hacer petición AJAX
+        fetch(url.toString(), {
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        })
+        .then(response => response.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(html, 'text/html');
+          const nuevaSeccion = doc.querySelector('#table-wrapper');
+          const seccionActual = document.querySelector('#table-wrapper');
+          
+          if (nuevaSeccion && seccionActual) {
+            seccionActual.innerHTML = nuevaSeccion.innerHTML;
+            window.history.pushState({}, '', url.toString());
+            
+            // Reinicializar tooltips
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.map(function (tooltipTriggerEl) {
+              return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          window.location.href = url.toString();
+        });
+      }
+    });
+  }
+  
+  // Event listener para paginación con AJAX
+  document.addEventListener('click', function(e) {
+    const pageLink = e.target.closest('.pagination .page-link');
+    if (pageLink && pageLink.href && !pageLink.classList.contains('disabled')) {
+      e.preventDefault();
+      const url = new URL(pageLink.href);
+      
+      fetch(url.toString(), {
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(response => response.text())
+      .then(html => {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const nuevaSeccion = doc.querySelector('#table-wrapper');
+        const seccionActual = document.querySelector('#table-wrapper');
+        
+        if (nuevaSeccion && seccionActual) {
+          seccionActual.innerHTML = nuevaSeccion.innerHTML;
+          window.history.pushState({}, '', url.toString());
+          
+          // Scroll al inicio de la tabla
+          seccionActual.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          
+          // Reinicializar tooltips
+          const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+          tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+          });
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        window.location.href = url.toString();
+      });
     }
   });
-})
+  
+  // Si hay filtros en la URL, abrir las secciones correspondientes
+  const urlParams = new URLSearchParams(window.location.search);
+  
+  // Si hay fechas en la URL, abrir la sección de fechas
+  if (urlParams.get('fecha_inicio') || urlParams.get('fecha_fin')) {
+    const fechaContent = document.getElementById('fecha-content');
+    const fechaIcon = document.getElementById('fecha-icon');
+    if (fechaContent && fechaIcon) {
+      fechaContent.style.display = 'block';
+      fechaIcon.classList.remove('bi-chevron-down');
+      fechaIcon.classList.add('bi-chevron-up');
+    }
+  }
+  
+  // Si hay estados en la URL, abrir la sección de estados
+  if (urlParams.getAll('filter_estado').length > 0) {
+    const estadoContent = document.getElementById('estado-content');
+    const estadoIcon = document.getElementById('estado-icon');
+    if (estadoContent && estadoIcon) {
+      estadoContent.style.display = 'block';
+      estadoIcon.classList.remove('bi-chevron-down');
+      estadoIcon.classList.add('bi-chevron-up');
+    }
+  }
+  
+  // Event listeners para actualizar badge cuando cambien los inputs
+  const fechaInicioInput = document.getElementById('fecha-inicio-custom');
+  const fechaFinInput = document.getElementById('fecha-fin-custom');
+  
+  if (fechaInicioInput) {
+    fechaInicioInput.addEventListener('change', updateFilterBadge);
+  }
+  if (fechaFinInput) {
+    fechaFinInput.addEventListener('change', updateFilterBadge);
+  }
+});
+
 </script>
-</div>
 {% endblock %} 

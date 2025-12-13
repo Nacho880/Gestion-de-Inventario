@@ -12,6 +12,7 @@ class LoginRequiredMiddleware:
         '/verificar',
         '/recuperar',
         '/crear-primer-usuario',
+        '/verificar-primer-usuario',
     ]
     EXCEPCIONES_PREFIX = [
         '/static/', '/media/'

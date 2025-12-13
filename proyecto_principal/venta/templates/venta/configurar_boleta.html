@@ -3,30 +3,28 @@
 {% block title %}Configurar Formato de Boleta{% endblock %}
 {% block content %}
 <div class="container py-4">
+  <!-- Header con título y botones -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="fw-bold mb-0 mt-6 mb-2">Configurar Formato de Boleta</h1>
+  </div>
+  
   <div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
+    <div class="col-12 col-md-8 col-lg-6">
       <div class="card shadow-lg rounded-4">
         <div class="card-header bg-gradient text-white rounded-top-4">
-          <div class="d-flex justify-content-between align-items-center">
-            <h4 class="mb-0 fw-bold"><i class="bi bi-receipt me-2"></i>Configurar Formato de Boleta</h4>
-            <div class="btn-group">
-              <a href="{% url 'ventas' %}" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left me-2"></i>Volver a ventas
-              </a>
-            </div>
-          </div>
+          <h4 class="mb-0 fw-bold"><i class="bi bi-receipt me-2"></i>Configurar Formato de Boleta</h4>
         </div>
         <div class="card-body p-4">
           <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
             <div class="row g-3">
-              <div class="col-md-6">
+              <div class="col-12 col-md-6">
                 <div class="form-floating mb-3">
                   <input type="text" class="form-control" id="nombre" name="nombre" value="{{ config.nombre|default:'' }}" required>
-                  <label for="nombre">Nombre de la ferretería</label>
+                  <label for="nombre">Nombre del negocio</label>
                 </div>
               </div>
-              <div class="col-md-6">
+              <div class="col-12 col-md-6">
                 <div class="form-floating mb-3">
                   <input type="text" class="form-control" id="rut" name="rut" value="{{ config.rut|default:'' }}" required>
                   <label for="rut">RUT</label>
@@ -40,13 +38,13 @@
             </div>
 
             <div class="row g-3">
-              <div class="col-md-6">
+              <div class="col-12 col-md-6">
                 <div class="form-floating mb-3">
                   <input type="text" class="form-control" id="fono" name="fono" value="{{ config.fono|default:'' }}" required>
                   <label for="fono">Teléfono</label>
                 </div>
               </div>
-              <div class="col-md-6">
+              <div class="col-12 col-md-6">
                 <div class="form-floating mb-3">
                   <input type="email" class="form-control" id="correo" name="correo" value="{{ config.correo|default:'' }}">
                   <label for="correo">Correo electrónico</label>
@@ -60,7 +58,7 @@
             </div>
 
             <div class="mb-4">
-              <label for="logo" class="form-label fw-semibold">Logo de la ferretería</label>
+              <label for="logo" class="form-label fw-semibold">Logo del negocio</label>
               <input type="file" class="form-control" id="logo" name="logo" accept="image/*">
               {% if config.logo %}
                 <div class="mt-2 p-2 border rounded">
@@ -70,7 +68,7 @@
             </div>
 
             <div class="form-floating mb-4">
-              <input type="text" class="form-control" id="mensaje_pie" name="mensaje_pie" value="{{ config.mensaje_pie|default:'¡Gracias por su compra!' }}">
+              <input type="text" class="form-control" id="mensaje_pie" name="mensaje_pie" value="{{ config.mensaje_pie|default:'' }}">
               <label for="mensaje_pie">Mensaje de pie de boleta</label>
             </div>
 
@@ -86,7 +84,7 @@
                 </div>
                 <div class="col-6">
                   <a href="{% url 'ventas' %}" class="btn btn-outline-secondary w-100">
-                    <i class="bi bi-x-circle me-2"></i>Cancelar
+                    <i class="bi bi-x-circle me-2"></i>Cerrar
                   </a>
                 </div>
               </div>
@@ -116,6 +114,141 @@
   border-bottom: 1.5px solid #e5e7eb;
   letter-spacing: 0.01em;
   box-shadow: none;
+}
+
+/* Estilos mejorados para botón de volver */
+.btn-back {
+  background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+  color: #fff !important;
+  border: none;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(108, 117, 125, 0.2);
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.btn-back:hover {
+  background: linear-gradient(135deg, #5a6268 0%, #495057 100%);
+  color: #fff !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+  text-decoration: none;
+}
+
+.btn-back:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(108, 117, 125, 0.25);
+}
+
+.btn-back i {
+  transition: transform 0.3s ease;
+}
+
+.btn-back:hover i {
+  transform: translateX(-3px);
+}
+
+/* Modo oscuro */
+[data-theme="dark"] .btn-back {
+  background: linear-gradient(135deg, #495057 0%, #3d4146 100%);
+  color: #fff !important;
+}
+
+[data-theme="dark"] .btn-back:hover {
+  background: linear-gradient(135deg, #3d4146 0%, #343a40 100%);
+  color: #fff !important;
+}
+
+/* Modo oscuro para la página de configurar boleta */
+[data-theme="dark"] .card {
+  background-color: #2d2d2d !important;
+  border-color: #444 !important;
+}
+
+[data-theme="dark"] .card-header.bg-gradient {
+  background: #323232 !important;
+  color: #fff !important;
+  border-bottom: 1.5px solid #444 !important;
+}
+
+[data-theme="dark"] .card-body {
+  background-color: #2d2d2d !important;
+}
+
+[data-theme="dark"] .form-floating > .form-control {
+  background-color: #23272b !important;
+  color: #fff !important;
+  border-color: #444 !important;
+}
+
+[data-theme="dark"] .form-floating > .form-control:focus {
+  background-color: #23272b !important;
+  color: #fff !important;
+  border-color: #0d6efd !important;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15) !important;
+}
+
+[data-theme="dark"] .form-floating {
+  --bs-body-bg: #23272b !important;
+}
+
+[data-theme="dark"] .form-floating > label {
+  color: #adb5bd !important;
+  --bs-body-bg: #23272b !important;
+}
+
+[data-theme="dark"] .form-floating > .form-control:focus ~ label,
+[data-theme="dark"] .form-floating > .form-control:not(:placeholder-shown) ~ label,
+[data-theme="dark"] .form-floating > .form-select ~ label {
+  color: #adb5bd !important;
+  --bs-body-bg: #23272b !important;
+  opacity: 0.65 !important;
+}
+
+[data-theme="dark"] .form-label {
+  color: #fff !important;
+}
+
+[data-theme="dark"] input[type="file"].form-control {
+  background-color: #23272b !important;
+  color: #fff !important;
+  border-color: #444 !important;
+}
+
+/* Bordes redondeados para input de archivo */
+input[type="file"].form-control {
+  border-radius: 8px !important;
+}
+
+input[type="file"].form-control::file-selector-button {
+  border-radius: 6px !important;
+  margin-right: 10px !important;
+}
+
+[data-theme="dark"] input[type="file"].form-control::file-selector-button {
+  background-color: #444 !important;
+  color: #fff !important;
+  border-color: #555 !important;
+  border-radius: 6px !important;
+}
+
+[data-theme="dark"] .border.rounded {
+  background-color: #23272b !important;
+  border-color: #444 !important;
+}
+
+[data-theme="dark"] .img-thumbnail {
+  background-color: #23272b !important;
+  border-color: #444 !important;
+}
+
+[data-theme="dark"] h1.fw-bold {
+  color: #fff !important;
 }
 </style>
 
