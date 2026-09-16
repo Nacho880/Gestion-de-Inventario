@@ -88,9 +88,9 @@ WSGI_APPLICATION = 'proyecto_principal.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'ferreteria2',
+        'NAME': '',
         'USER': 'root',
-        'PASSWORD': '***REMOVED***',
+        'PASSWORD': '',
         'HOST': 'localhost',
         'PORT': '3306',
     }
