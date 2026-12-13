@@ -1,8 +1,10 @@
-# 🏪 Sistema de Gestión de Inventario para Ferretería
+# 🏪 Sistema de Gestión de Inventario · Ferretería El Ingeniero
 
-Sistema web completo desarrollado en Django para la gestión integral de una ferretería, incluyendo inventario, ventas, compras, proveedores, reembolsos, boletas configurables y reportes estadísticos avanzados.
+Sistema web en Django para la gestión integral de la **Ferretería El Ingeniero** (La Granja, Santiago): inventario, ventas, compras, proveedores, reembolsos, boletas configurables y reportes estadísticos. Se entregó al cliente en julio de 2025, con manual de usuario, y quedó en uso en la ferretería.
 
-**Desarrollado por:** Ignacio Ortega
+Proyecto de la asignatura **Ingeniería de Software** de Ingeniería Civil en Computación, mención Informática, en la Universidad Tecnológica Metropolitana (UTEM), primer semestre de 2025.
+
+**Desarrollado por:** Ignacio Ortega (desarrollador full stack y líder técnico del equipo)
 
 ---
 
@@ -17,7 +19,6 @@ Sistema web completo desarrollado en Django para la gestión integral de una fer
 - [Módulos del Sistema](#-módulos-del-sistema)
 - [Funcionalidades Detalladas](#-funcionalidades-detalladas)
 - [Comandos Útiles](#-comandos-útiles)
-- [Flujo de Trabajo](#-flujo-de-trabajo)
 - [Solución de Problemas](#-solución-de-problemas)
 - [Documentación Adicional](#-documentación-adicional)
 
@@ -142,8 +143,8 @@ git --version
 ### 1. Clonar el repositorio
 
 ```bash
-git clone https://github.com/Reta-001/management-system.git
-cd management-system/proyecto_principal
+git clone https://github.com/Nacho880/Gestion-de-Inventario.git
+cd Gestion-de-Inventario/proyecto_principal
 ```
 
 ### 2. Crear entorno virtual
@@ -532,91 +533,6 @@ git diff
 
 ---
 
-## 🤝 Flujo de Trabajo
-
-### Para Colaboradores Nuevos
-
-1. **Clonar el repositorio**
-   ```bash
-   git clone https://github.com/Reta-001/management-system.git
-   cd management-system/proyecto_principal
-   ```
-
-2. **Crear rama para tu funcionalidad**
-   ```bash
-   git checkout -b feature/nombre-funcionalidad
-   # o
-   git checkout -b fix/descripcion-bug
-   ```
-
-3. **Configurar entorno local**
-   - Crear entorno virtual
-   - Instalar dependencias
-   - Configurar base de datos
-   - Ejecutar migraciones
-
-4. **Desarrollar funcionalidad**
-   - Hacer cambios en el código
-   - Probar localmente
-   - Hacer commits frecuentes con mensajes claros
-
-5. **Subir cambios**
-   ```bash
-   git add .
-   git commit -m "Descripción del cambio"
-   git push origin feature/nombre-funcionalidad
-   ```
-
-6. **Crear Pull Request**
-   - Ir a GitHub
-   - Crear Pull Request desde tu rama hacia `main`
-   - Esperar revisión y aprobación
-   - Resolver comentarios si los hay
-   - Fusionar cambios después de aprobación
-
-### Para Cambios Diarios
-
-1. **Actualizar tu rama**
-   ```bash
-   git checkout main
-   git pull origin main
-   git checkout tu-rama
-   git merge main
-   ```
-
-2. **Trabajar en tu funcionalidad**
-   - Hacer cambios
-   - Probar localmente
-   - Hacer commits frecuentes
-
-3. **Subir cambios regularmente**
-   ```bash
-   git push origin tu-rama
-   ```
-
-### Convenciones de Commits
-
-Usa mensajes de commit claros y descriptivos:
-
-```bash
-# Buen ejemplo
-git commit -m "feat: Agregar sistema de reembolsos parciales"
-git commit -m "fix: Corregir cálculo de totales en ventas"
-git commit -m "docs: Actualizar README con nuevas funcionalidades"
-git commit -m "style: Mejorar diseño de botones en móvil"
-
-# Prefijos comunes:
-# feat: Nueva funcionalidad
-# fix: Corrección de bug
-# docs: Cambios en documentación
-# style: Cambios de formato (no afectan código)
-# refactor: Refactorización de código
-# test: Agregar o modificar tests
-# chore: Tareas de mantenimiento
-```
-
----
-
 ## 🐛 Solución de Problemas
 
 ### Error de Base de Datos
@@ -797,7 +713,7 @@ El proyecto incluye documentación detallada en la carpeta `documentacion/`:
 
 ## 📞 Contacto y Soporte
 
-- **Repositorio**: https://github.com/Reta-001/management-system
+- **Repositorio**: https://github.com/Nacho880/Gestion-de-Inventario
 - **Issues**: Usa la sección Issues de GitHub para reportar bugs o solicitar funcionalidades
 - **Pull Requests**: Bienvenidos para mejoras y nuevas funcionalidades
 
@@ -811,7 +727,7 @@ Agradecemos especialmente a nuestro socio por confiar en nuestro equipo para el 
 
 ## 📄 Licencia
 
-Este proyecto está bajo la Licencia MIT. Ver el archivo [LICENSE](LICENSE) para más detalles.
+Proyecto académico desarrollado en la UTEM para la Ferretería El Ingeniero.
 
 ---
 
@@ -831,7 +747,5 @@ Algunas funcionalidades que podrían agregarse en el futuro:
 - [ ] Auditoría completa de cambios
 
 ---
-
-**¡Gracias por usar y contribuir al proyecto! 🎉**
 
 *Última actualización: Diciembre 2025*
