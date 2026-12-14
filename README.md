@@ -1,6 +1,6 @@
 # 🏪 Sistema de Gestión de Inventario · Ferretería El Ingeniero
 
-Sistema web en Django para la gestión integral de la **Ferretería El Ingeniero** (La Granja, Santiago): inventario, ventas, compras, proveedores, reembolsos, boletas configurables y reportes estadísticos. Se entregó al cliente en julio de 2025, con manual de usuario, y quedó en uso en la ferretería.
+Sistema web en Django para la gestión integral de la **Ferretería El Ingeniero** (Maipú, Santiago): inventario, ventas, compras, proveedores, reembolsos, boletas configurables y reportes estadísticos. Se entregó al cliente en julio de 2025, con manual de usuario, y quedó en uso en la ferretería.
 
 Proyecto de la asignatura **Ingeniería de Software** de Ingeniería Civil en Computación, mención Informática, en la Universidad Tecnológica Metropolitana (UTEM), primer semestre de 2025.
 
